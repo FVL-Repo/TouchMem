@@ -3,7 +3,7 @@ import base64
 import functools
 import io
 import logging
-from typing import Any, List, Tuple
+from typing import Any
 
 import numpy as np
 import torch

@@ -837,7 +837,9 @@ class UniVTACTactileApi(ApiBase):
                 "object_a", "object_b") — NOT a perception phrase.  This
                 queries the simulator's ground-truth scene, so a SAM3
                 phrase like "orange can" returns a 404.  (Perception
-                prompts only apply to get_object_pose.)
+                prompts only apply to get_object_pose.)  On the
+                non-privileged line the name is ignored entirely, because
+                the answer there is the hand's pose.
 
         Returns:
             position: (3,) XYZ in meters.
@@ -859,19 +861,27 @@ class UniVTACTactileApi(ApiBase):
     ) -> dict:
         """Rotate the gripper while holding an object, about the world z axis.
 
-        feed_lead_m selects the implementation.  Omitted, the environment's
-        expert rotate runs one planner sub-move per step and fails the call
-        when the object turns by less than 30 % of the requested angle (or
-        about 3 deg, whichever is larger).
+        The hand's own orientation is turned, so the held object turns with
+        it, while the hand's position is left where it was — the object twists
+        in place.  A positive angle turns the hand counter-clockwise seen from
+        above (the right-hand rule about world +z); a negative angle turns it
+        clockwise.  The call fails when the object turns by less than 30 % of
+        the requested angle (or 0.05 rad, whichever is larger): a hand that
+        turned while the object did not is a grasp that is slipping, or an
+        object caught on something.
+
+        feed_lead_m selects how the twist is driven.  Omitted, each step is
+        one planner sub-move carrying angle_rad / steps of the twist.
         Given, zero included, each step is one differential-IK iteration that
         turns the object by angle_rad / steps and advances the hand by the
-        matched feed; the twist and the advance stay locked together.  This
+        matched feed; the twist and the advance stay locked together.  That
         servo path needs the task's own _ik_to_center servo — without it the
         call is refused.
 
-        One servo iteration carries about 4.6 deg of joint motion, so a step
-        count too coarse for the angle is raised rather than refused:
-        "requested" can exceed the number passed.  An unreachable target (a
+        A step count too coarse for the angle is raised rather than refused,
+        so "requested" can exceed the number passed: one planner sub-move is
+        capped at 5 deg of twist, and one servo iteration carries about
+        4.6 deg of joint motion.  On the servo path an unreachable target (a
         wrist limit, say) refuses the call, and that refusal latches the
         task's failure flag for the rest of the episode.
 
@@ -888,7 +898,8 @@ class UniVTACTactileApi(ApiBase):
 
         Args:
             object_name: The name of the object being held.
-            angle_rad: (float) Total rotation angle in radians.
+            angle_rad: (float) Total rotation angle in radians; positive is
+                counter-clockwise seen from above.
             steps: (int) Number of increments to split the rotation into —
                 planner sub-moves without a lead, servo iterations with one,
                 each carrying angle_rad / steps of the twist.

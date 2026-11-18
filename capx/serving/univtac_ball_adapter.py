@@ -460,9 +460,6 @@ class BallTaskAdapter:
     def _tcp_from_ee(self, p_ee, q_ee) -> np.ndarray:
         return np.asarray(p_ee, dtype=np.float64).reshape(3) + _quat_matrix(q_ee) @ self._tcp_offset()
 
-    def _ee_from_tcp(self, p_tcp, q) -> np.ndarray:
-        return np.asarray(p_tcp, dtype=np.float64).reshape(3) - _quat_matrix(q) @ self._tcp_offset()
-
     # ------------------------------------------------------------------
     # Gripper
     # ------------------------------------------------------------------

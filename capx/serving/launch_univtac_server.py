@@ -118,6 +118,7 @@ AVAILABLE_TASKS = [
     "tactile_memory_match",
     "weight_classify",
     "hardness_classify",
+    "can_empty_select",
     "bulb_tightening",
     "wipe_vase",
     "blind_pick",
@@ -170,6 +171,38 @@ TASK_BACKING: dict[str, TaskBacking] = {
         VITAFORGE_ROOT,
         "gelsight.yml",
         (("hardness_label", "random"),),
+    ),
+    # can_empty_select (2026-11-14) is the third gelsight-profile classification
+    # task and the first with a paired comparison: two cans stand in the
+    # workspace, one brand's can is the light (empty) one and the other brand's
+    # is heavy, and the episode scores whether the empty one ends up in the
+    # basket.  Four things worth having written down:
+    #
+    # 1. ``empty_can`` is pinned to "random" here for the reason weight_classify
+    #    pins its label: the profile would otherwise hand every trial the same
+    #    answer.  The draw happens in ``_reset_actors`` from ``self.rng``, i.e.
+    #    from the trial's seed at reset — so, unlike bulb_tightening and
+    #    tension_strap, nothing is baked into the process and one server covers
+    #    a whole seed range (``server_lifecycle: external``).
+    # 2. The actor names encode the answer: the task spawns
+    #    ``fanta_light_can``/``fanta_heavy_can``/``pepsi_light_can``/
+    #    ``pepsi_heavy_can``, and which weight is standing in the workspace at
+    #    each brand IS the question.  ``_bind_can_empty_select`` re-keys them to
+    #    brand names after every reset (see its docstring) so no query can read
+    #    the weight off a name.
+    # 3. ``pre_move`` only opens the gripper, so the EE is not left above any
+    #    can and the EE-relative grasp fallback would return the hand's own
+    #    reset pose — the same failure tension_strap has.  The GT grasp rule is
+    #    in _GT_GRASP_RULES, and the local-z it names is published on the task
+    #    module by the same binding function.
+    # 4. Nothing about the episode budget needs binding here: the task is a
+    #    plain BaseTask, not a force task (absent from FINAL_TASKS) and not a
+    #    MemoryTask, so it sizes its own step_lim (400) and the wall-clock bound
+    #    is the trial's exec_alarm_seconds.
+    "can_empty_select": TaskBacking(
+        VITAFORGE_ROOT,
+        "gelsight.yml",
+        (("empty_can", "random"),),
     ),
     # Spike (2026-09-25): bulb_tightening is ViTaForge's consolidated successor
     # to screw_light_bulb, built on the force-task contract in
@@ -425,7 +458,9 @@ _MARKER_REFERENCE: dict[str, Any] | None = None
 # sample_grasp_pose call (EE still at the valid pre-grasp pose left by
 # pre_move) we cache offset = ee_pose - object_pose plus the grasp quaternion;
 # subsequent calls return object_pose + offset so a re-grasp tracks the object
-# wherever it has moved.  Cleared on every reset.
+# wherever it has moved.  Cleared on every reset.  PRIVILEGED CALLERS ONLY:
+# `object_pose` is the simulator's own, so this cache is a ground-truth read
+# and the non-privileged branch now returns the hand's pose instead.
 _GRASP_OFFSET: dict[str, tuple[np.ndarray, np.ndarray]] = {}
 # Tasks whose pre_move does NOT leave the EE above the object, so the
 # EE-relative offset above has no meaning (the EE is wherever it reset to,
@@ -460,6 +495,20 @@ _GT_GRASP_RULES: dict[str, dict[str, str | tuple[str, str]]] = {
     # That difference is 1.8 px of differential at zero load -- most of a
     # newton -- and the fourth run then held both stages that far low.
     "tension_strap": {"elastic_strap": ("TAB_LOCAL_Z", "base")},
+    # can_empty_select has the same opening as tension_strap -- pre_move only
+    # opens the gripper -- and one more reason to be explicit: the two cans are
+    # 6.6 cm across, so a grasp pose taken from the hand's current pose lands
+    # 8 cm above the table and closes on air.  GRASP_LOCAL_Z is published on the
+    # task module by _bind_can_empty_select: it is CAN_HEIGHTS - the 4 cm
+    # margin, i.e. the height the task's own expert closes at.  Both brand
+    # names and the two aliases are listed because a rule is keyed by the query
+    # string, and "fanta" is the natural thing for a model to type.
+    "can_empty_select": {
+        "fanta_can": "GRASP_LOCAL_Z",
+        "fanta": "GRASP_LOCAL_Z",
+        "pepsi_can": "GRASP_LOCAL_Z",
+        "pepsi": "GRASP_LOCAL_Z",
+    },
 }
 # Tasks that must NOT take the precise-landing close (grasp_servo).  The
 # 2026-10-19 ViTaForge port charges 5 mm per sim step up to first touch and
@@ -907,6 +956,64 @@ class ObjectPoseResponse(BaseModel):
 # ---------------------------------------------------------------------------
 
 
+def _bind_can_empty_select(task: Any) -> None:
+    """Re-key can_empty_select's cans by brand, and publish its grasp height.
+
+    The task spawns four cans -- two brands x a light and a heavy copy -- and
+    names them ``fanta_light_can``, ``fanta_heavy_can``, ...  Only one copy of
+    each brand stands in the workspace, and WHICH WEIGHT that is, is the
+    answer the episode is scored on.  A name that says "light" therefore hands
+    the answer to any query that guesses it, so the four keys are rewritten:
+
+        fanta_can / pepsi_can                the copy standing in the workspace
+        fanta_can_standby / pepsi_can_standby the copy parked out of reach
+
+    The actors themselves are untouched -- the task keeps its own references in
+    ``active_cans``/``can_actors`` and ``check_success`` reads the empty can by
+    object, not by name -- so only what the HTTP API can address changes.
+
+    Must run after every ``_TASK.reset(...)``: ``_reset_actors`` re-draws which
+    weight is active for each brand, so the mapping is a property of the
+    episode, not of the process.
+
+    Also publishes ``GRASP_LOCAL_Z`` on the task's module for the ground-truth
+    grasp rule in ``_GT_GRASP_RULES``.  The rule is ``anchor + [0, 0, z]``, and
+    this profile builds that height per brand instead of exposing a constant;
+    the number set here is the same arithmetic its expert grasp uses
+    (``CAN_HEIGHTS[brand] - GRASP_HEIGHT_MARGIN``), taken on the shorter of the
+    two cans so the grasp sits at most 4.1 cm below the rim.
+
+    Args:
+        task: The live can_empty_select Task instance.
+    """
+    module = sys.modules.get(type(task).__module__)
+    if module is not None and not hasattr(module, "GRASP_LOCAL_Z"):
+        module.GRASP_LOCAL_Z = (
+            float(module.CAN_HEIGHTS["fanta"]) - float(module.GRASP_HEIGHT_MARGIN)
+        )
+
+    active = getattr(task, "active_cans", None)
+    can_actors = getattr(task, "can_actors", None)
+    if not active or not can_actors:
+        return
+    public_name = {
+        id(actor): (f"{brand}_can" if active.get(brand) is actor
+                    else f"{brand}_can_standby")
+        for (brand, _weight), actor in can_actors.items()
+    }
+    actors = task._actor_manager.actors
+    renamed = {public_name.get(id(actor), name): actor
+               for name, actor in actors.items()}
+    if len(renamed) != len(actors):
+        # Two actors collapsing onto one key would silently hide one of them
+        # from every endpoint; refuse instead of serving a half-visible scene.
+        raise RuntimeError(
+            "can_empty_select: actor re-keying collided -- "
+            f"{sorted(renamed)} vs {sorted(actors)}")
+    actors.clear()
+    actors.update(renamed)
+
+
 def _capture_frame() -> str:
     """Capture current composite frame shot (cameras + tactile) as base64 PNG.
 
@@ -967,6 +1074,9 @@ def _sim_reset(seed: int, *, log: bool = True) -> dict:
     _RECORDER.finalize()  # assemble previous episode's video (no-op if none)
     _GRASP_OFFSET.clear()
     _TASK.reset(seed=seed)
+    if _TASK_NAME == "can_empty_select":
+        # Which can is empty is drawn by the reset, so this has to follow it.
+        _bind_can_empty_select(_TASK)
     # The new episode counts its steps from zero again; forget where the last
     # one stopped so its first frame is never mistaken for a repeat.
     _LAST_RECORDED_STEP = None
@@ -988,7 +1098,11 @@ def _sim_reset(seed: int, *, log: bool = True) -> dict:
     except Exception:
         _MARKER_REFERENCE = None
     try:
+        # weight_classify/hardness_classify name the drawn label ``choice``;
+        # can_empty_select draws it per brand and calls it empty_can_brand.
         truth = getattr(_TASK, "choice", None)
+        if truth is None:
+            truth = getattr(_TASK, "empty_can_brand", None)
         with open(TACTILE_CALIBRATION_LOG, "a") as _f:
             _f.write(f"--- reset task={_TASK_NAME} seed={seed} truth={truth} ---\n")
     except Exception:
@@ -1109,6 +1223,99 @@ def _sim_move(position: list, quat_wxyz: list, z_approach: float,
     }
 
 
+# --- shared delta guards ----------------------------------------------------
+# Both delta endpoints apply the same bounds to a command before planning
+# anything.  They used to carry a copy each, with a "keep in sync" note; the
+# copies live here instead so they cannot drift.
+_MOVE_MIN_TRANS = 0.002   # 2 mm
+_MOVE_MIN_ROT = 0.02      # ~1 degree
+_MOVE_MAX_TRANS = 0.10    # 10 cm — single-step cap
+_MOVE_MAX_ROT = 0.5       # ~30 degrees
+# cuRobo cannot plan to Z ≈ 0 — the IK solver treats the table as a hard
+# constraint.  A target needs at least this much clearance.
+_TABLE_MIN_Z = 0.01
+
+
+def _reject_delta(dx: float, dy: float, dz: float,
+                  drx: float, dry: float, drz: float) -> dict | None:
+    """The refusal payload for an out-of-bounds delta, or None if it may run."""
+    # Reject huge single-step deltas that can crash the physics engine
+    for val, name, limit in [(abs(dx), "dx", _MOVE_MAX_TRANS), (abs(dy), "dy", _MOVE_MAX_TRANS),
+                             (abs(dz), "dz", _MOVE_MAX_TRANS), (abs(drx), "drx", _MOVE_MAX_ROT),
+                             (abs(dry), "dry", _MOVE_MAX_ROT), (abs(drz), "drz", _MOVE_MAX_ROT)]:
+        if val > limit:
+            return {
+                "success": False,
+                "plan_success": _TASK.plan_success,
+                "message": (
+                    f"|{name}|={val:.3f} exceeds per-step limit ({limit:.3f}). "
+                    f"Use multiple smaller steps instead."
+                ),
+                "step": _TASK.step_count,
+                "tactile": _sim_get_tactile_data(),
+            }
+
+    # Skip trivially tiny deltas (below all minimums).  Report it as a
+    # failure, not as "OK": nothing moved, and a caller running a
+    # converge-to-target loop would otherwise see an endless run of successes
+    # while the arm stands still.
+    if _below_minimum(dx, dy, dz, drx, dry, drz, scale=1.0):
+        return {
+            "success": False,
+            "plan_success": _TASK.plan_success,
+            "message": (
+                f"Delta is below the {_MOVE_MIN_TRANS * 1000:.0f} mm / "
+                f"{_MOVE_MIN_ROT:.2f} rad minimum on every axis - the arm did NOT "
+                f"move.  Command at least {_MOVE_MIN_TRANS * 1000:.0f} mm, or stop: "
+                f"repeated no-op commands mean the target is blocked."
+            ),
+            "step": _TASK.step_count,
+            "tactile": _sim_get_tactile_data(),
+        }
+    return None
+
+
+def _below_minimum(dx: float, dy: float, dz: float,
+                   drx: float, dry: float, drz: float, scale: float) -> bool:
+    """Whether every axis is under ``scale`` times its minimum.
+
+    ``scale`` is 1.0 for the command itself and 0.5 for a retry, which is
+    skipped when halving it again would land under the floor.
+    """
+    return (abs(dx) < _MOVE_MIN_TRANS * scale and abs(dy) < _MOVE_MIN_TRANS * scale
+            and abs(dz) < _MOVE_MIN_TRANS * scale
+            and abs(drx) < _MOVE_MIN_ROT * scale and abs(dry) < _MOVE_MIN_ROT * scale
+            and abs(drz) < _MOVE_MIN_ROT * scale)
+
+
+def _offset_pose(pose, dx: float, dy: float, dz: float,
+                 drx: float, dry: float, drz: float, coord: str):
+    """``pose`` moved and turned by the delta, in the frame ``coord`` names."""
+    frame = "local" if coord == "ee" else "world"
+    new_pose = pose.add_bias([dx, dy, dz], coord=frame)
+    if any([drx, dry, drz]):
+        new_pose = new_pose.add_rotation(euler=[drx, dry, drz], coord=frame)
+    return new_pose
+
+
+def _reject_table(pose) -> dict | None:
+    """The refusal payload for a target below the table, or None if it clears."""
+    target_z = float(pose.p[2])
+    if target_z >= _TABLE_MIN_Z:
+        return None
+    _TASK.plan_success = True
+    return {
+        "success": False,
+        "plan_success": _TASK.plan_success,
+        "message": (
+            f"Target Z={target_z:.3f} is below the table surface. "
+            f"Reduce the downward delta."
+        ),
+        "step": _TASK.step_count,
+        "tactile": _sim_get_tactile_data(),
+    }
+
+
 def _sim_move_delta(dx: float, dy: float, dz: float,
                     drx: float, dry: float, drz: float,
                     coord: str, tag: str) -> dict:
@@ -1126,76 +1333,16 @@ def _sim_move_delta(dx: float, dy: float, dz: float,
 
     from envs.utils.atom import Action
 
-    # --- safety limits ---------------------------------------------------------
-    MIN_TRANS = 0.002   # 2 mm
-    MIN_ROT   = 0.02    # ~1 degree
-    MAX_TRANS = 0.10    # 10 cm — single-step cap
-    MAX_ROT   = 0.5     # ~30 degrees
+    refusal = _reject_delta(dx, dy, dz, drx, dry, drz)
+    if refusal is not None:
+        return refusal
 
+    ee_pose = _TASK._robot_manager.get_ee_pose()
+    new_pose = _offset_pose(ee_pose, dx, dy, dz, drx, dry, drz, coord)
 
-    # Reject huge single-step deltas that can crash the physics engine
-    for val, name, limit in [(abs(dx), "dx", MAX_TRANS), (abs(dy), "dy", MAX_TRANS),
-                              (abs(dz), "dz", MAX_TRANS), (abs(drx), "drx", MAX_ROT),
-                              (abs(dry), "dry", MAX_ROT), (abs(drz), "drz", MAX_ROT)]:
-        if val > limit:
-            return {
-                "success": False,
-                "plan_success": _TASK.plan_success,
-                "message": (
-                    f"|{name}|={val:.3f} exceeds per-step limit ({limit:.3f}). "
-                    f"Use multiple smaller steps instead."
-                ),
-                "step": _TASK.step_count,
-                "tactile": _sim_get_tactile_data(),
-            }
-
-    # Skip trivially tiny deltas (below all minimums).  Report it as a
-    # failure, not as "OK": nothing moved, and a caller running a
-    # converge-to-target loop would otherwise see an endless run of successes
-    # while the arm stands still.
-    if abs(dx) < MIN_TRANS and abs(dy) < MIN_TRANS and abs(dz) < MIN_TRANS \
-       and abs(drx) < MIN_ROT and abs(dry) < MIN_ROT and abs(drz) < MIN_ROT:
-        return {
-            "success": False,
-            "plan_success": _TASK.plan_success,
-            "message": (
-                f"Delta is below the {MIN_TRANS * 1000:.0f} mm / "
-                f"{MIN_ROT:.2f} rad minimum on every axis - the arm did NOT "
-                f"move.  Command at least {MIN_TRANS * 1000:.0f} mm, or stop: "
-                f"repeated no-op commands mean the target is blocked."
-            ),
-            "step": _TASK.step_count,
-            "tactile": _sim_get_tactile_data(),
-        }
-
-    if coord == "ee":
-        ee_pose = _TASK._robot_manager.get_ee_pose()
-        new_pose = ee_pose.add_bias([dx, dy, dz], coord="local")
-        if any([drx, dry, drz]):
-            new_pose = new_pose.add_rotation(euler=[drx, dry, drz], coord="local")
-    else:
-        ee_pose = _TASK._robot_manager.get_ee_pose()
-        new_pose = ee_pose.add_bias([dx, dy, dz], coord="world")
-        if any([drx, dry, drz]):
-            new_pose = new_pose.add_rotation(euler=[drx, dry, drz], coord="world")
-
-    # --- table-surface guard --------------------------------------------------
-    # Reject moves that would place the EE at or below the table surface.
-    # cuRobo cannot plan to Z ≈ 0 — the IK solver treats the table as a hard
-    # constraint.  Require at least 1 cm clearance.
-    target_z = float(new_pose.p[2])
-    if target_z < 0.01:
-        _TASK.plan_success = True
-        return {
-            "success": False,
-            "plan_success": _TASK.plan_success,
-            "message": (
-                f"Target Z={target_z:.3f} is below the table surface. "
-                f"Reduce the downward delta."
-            ),
-            "step": _TASK.step_count,
-            "tactile": _sim_get_tactile_data(),
-        }
+    refusal = _reject_table(new_pose)
+    if refusal is not None:
+        return refusal
 
     # Capture before-move frame
     _record_frame(f"move_delta:tag={tag}:before")
@@ -1250,29 +1397,15 @@ def _sim_move_delta(dx: float, dy: float, dz: float,
                 scaled_drx, scaled_dry, scaled_drz = drx * scale, dry * scale, drz * scale
 
                 # Skip if the scaled delta is below the minimum
-                if (abs(scaled_dx) < MIN_TRANS * 0.5 and abs(scaled_dy) < MIN_TRANS * 0.5
-                        and abs(scaled_dz) < MIN_TRANS * 0.5
-                        and abs(scaled_drx) < MIN_ROT * 0.5 and abs(scaled_dry) < MIN_ROT * 0.5
-                        and abs(scaled_drz) < MIN_ROT * 0.5):
+                if _below_minimum(scaled_dx, scaled_dy, scaled_dz,
+                                  scaled_drx, scaled_dry, scaled_drz, scale=0.5):
                     logger.warning("_sim_move_delta: scaled delta too small, skipping retry")
                     continue
 
                 base = _TASK._robot_manager.get_ee_pose()
-                if coord == "ee":
-                    scaled_pose = base.add_bias([scaled_dx, scaled_dy, scaled_dz],
-                                                coord="local")
-                    if any([scaled_drx, scaled_dry, scaled_drz]):
-                        scaled_pose = scaled_pose.add_rotation(
-                            euler=[scaled_drx, scaled_dry, scaled_drz], coord="local")
-                else:
-                    scaled_pose = base.add_bias([scaled_dx, scaled_dy, scaled_dz],
-                                                coord="world")
-                    if any([scaled_drx, scaled_dry, scaled_drz]):
-                        scaled_pose = scaled_pose.add_rotation(
-                            euler=[scaled_drx, scaled_dry, scaled_drz], coord="world")
-
-                scaled_target_z = float(scaled_pose.p[2])
-                if scaled_target_z < 0.01:
+                scaled_pose = _offset_pose(base, scaled_dx, scaled_dy, scaled_dz,
+                                           scaled_drx, scaled_dry, scaled_drz, coord)
+                if float(scaled_pose.p[2]) < _TABLE_MIN_Z:
                     continue
 
                 _TASK.plan_success = True  # the failed attempt latched it
@@ -1329,71 +1462,16 @@ def _sim_move_reflexive(dx: float, dy: float, dz: float,
 
     from envs.utils.atom import Action
 
-    # --- safety limits (mirrors _sim_move_delta; keep in sync) --------------
-    MIN_TRANS = 0.002   # 2 mm
-    MIN_ROT   = 0.02    # ~1 degree
-    MAX_TRANS = 0.10    # 10 cm — single-step cap
-    MAX_ROT   = 0.5     # ~30 degrees
+    refusal = _reject_delta(dx, dy, dz, drx, dry, drz)
+    if refusal is not None:
+        return refusal
 
-    for val, name, limit in [(abs(dx), "dx", MAX_TRANS), (abs(dy), "dy", MAX_TRANS),
-                              (abs(dz), "dz", MAX_TRANS), (abs(drx), "drx", MAX_ROT),
-                              (abs(dry), "dry", MAX_ROT), (abs(drz), "drz", MAX_ROT)]:
-        if val > limit:
-            return {
-                "success": False,
-                "plan_success": _TASK.plan_success,
-                "message": (
-                    f"|{name}|={val:.3f} exceeds per-step limit ({limit:.3f}). "
-                    f"Use multiple smaller steps instead."
-                ),
-                "step": _TASK.step_count,
-                "tactile": _sim_get_tactile_data(),
-            }
+    ee_pose = _TASK._robot_manager.get_ee_pose()
+    new_pose = _offset_pose(ee_pose, dx, dy, dz, drx, dry, drz, coord)
 
-    # Skip trivially tiny deltas (below all minimums).  Report it as a
-    # failure, not as "OK": nothing moved, and a caller running a
-    # converge-to-target loop would otherwise see an endless run of successes
-    # while the arm stands still.
-    if abs(dx) < MIN_TRANS and abs(dy) < MIN_TRANS and abs(dz) < MIN_TRANS \
-       and abs(drx) < MIN_ROT and abs(dry) < MIN_ROT and abs(drz) < MIN_ROT:
-        return {
-            "success": False,
-            "plan_success": _TASK.plan_success,
-            "message": (
-                f"Delta is below the {MIN_TRANS * 1000:.0f} mm / "
-                f"{MIN_ROT:.2f} rad minimum on every axis - the arm did NOT "
-                f"move.  Command at least {MIN_TRANS * 1000:.0f} mm, or stop: "
-                f"repeated no-op commands mean the target is blocked."
-            ),
-            "step": _TASK.step_count,
-            "tactile": _sim_get_tactile_data(),
-        }
-
-    if coord == "ee":
-        ee_pose = _TASK._robot_manager.get_ee_pose()
-        new_pose = ee_pose.add_bias([dx, dy, dz], coord="local")
-        if any([drx, dry, drz]):
-            new_pose = new_pose.add_rotation(euler=[drx, dry, drz], coord="local")
-    else:
-        ee_pose = _TASK._robot_manager.get_ee_pose()
-        new_pose = ee_pose.add_bias([dx, dy, dz], coord="world")
-        if any([drx, dry, drz]):
-            new_pose = new_pose.add_rotation(euler=[drx, dry, drz], coord="world")
-
-    # --- table-surface guard (mirrors _sim_move_delta; keep in sync) -------
-    target_z = float(new_pose.p[2])
-    if target_z < 0.01:
-        _TASK.plan_success = True
-        return {
-            "success": False,
-            "plan_success": _TASK.plan_success,
-            "message": (
-                f"Target Z={target_z:.3f} is below the table surface. "
-                f"Reduce the downward delta."
-            ),
-            "step": _TASK.step_count,
-            "tactile": _sim_get_tactile_data(),
-        }
+    refusal = _reject_table(new_pose)
+    if refusal is not None:
+        return refusal
 
     _record_frame(f"move_reflexive:tag={tag}:before")
 
@@ -1419,28 +1497,14 @@ def _sim_move_reflexive(dx: float, dy: float, dz: float,
             scaled_drx, scaled_dry, scaled_drz = drx * scale, dry * scale, drz * scale
 
             # Skip if the scaled delta is below the minimum
-            if (abs(scaled_dx) < MIN_TRANS * 0.5 and abs(scaled_dy) < MIN_TRANS * 0.5
-                    and abs(scaled_dz) < MIN_TRANS * 0.5
-                    and abs(scaled_drx) < MIN_ROT * 0.5 and abs(scaled_dry) < MIN_ROT * 0.5
-                    and abs(scaled_drz) < MIN_ROT * 0.5):
+            if _below_minimum(scaled_dx, scaled_dy, scaled_dz,
+                              scaled_drx, scaled_dry, scaled_drz, scale=0.5):
                 logger.warning("_sim_move_reflexive: scaled delta too small, skipping retry")
                 continue
 
-            if coord == "ee":
-                target = ee_pose.add_bias([scaled_dx, scaled_dy, scaled_dz],
-                                          coord="local")
-                if any([scaled_drx, scaled_dry, scaled_drz]):
-                    target = target.add_rotation(
-                        euler=[scaled_drx, scaled_dry, scaled_drz], coord="local")
-            else:
-                target = ee_pose.add_bias([scaled_dx, scaled_dy, scaled_dz],
-                                          coord="world")
-                if any([scaled_drx, scaled_dry, scaled_drz]):
-                    target = target.add_rotation(
-                        euler=[scaled_drx, scaled_dry, scaled_drz], coord="world")
-
-            scaled_target_z = float(target.p[2])
-            if scaled_target_z < 0.01:
+            target = _offset_pose(ee_pose, scaled_dx, scaled_dy, scaled_dz,
+                                  scaled_drx, scaled_dry, scaled_drz, coord)
+            if float(target.p[2]) < _TABLE_MIN_Z:
                 continue
             attempt_tag = tag + f"_retry{int((1-scale)*100)}"
         else:
@@ -2484,23 +2548,57 @@ def _sim_gripper_feed(object_name: str, total_angle_rad: float, steps: int,
     }
 
 
+# A twist without a lead is stepped through the planner at most this much per
+# sub-move.  cuRobo resolves a trajectory before contact exists, so a coarse
+# step asks it for a turn it cannot know is free; the bulb's own servo runs the
+# same curve at 1.5 deg an iteration (bulb_tightening.py:1979).  A count too
+# coarse for the angle is raised rather than refused, the same way
+# _sim_gripper_feed raises one for _FEED_MIN_STEP_RAD.
+_TWIST_MAX_STEP_RAD = float(np.radians(5.0))
+_TWIST_MAX_STEPS = 240
+
+
 def _sim_rotate_gripper(object_name: str, total_angle_rad: float,
                        steps: int = 4, feed_lead_m: float | None = None) -> dict:
-    """Rotate the gripper holding an object, mimicking expert gripper_rotate.
+    """Twist the held object about world z, one sub-move at a time.
 
-    When ``feed_lead_m`` is given the call takes the lead-coupled helix path
-    (``_sim_gripper_feed``) instead, and ``steps`` counts servo iterations
-    rather than planner sub-moves.
+    Both paths wind the same curve: the gripper centre's orientation is
+    composed with a world-z rotation while its position is held, and every
+    sub-move is measured from the pose the call started at — the relation
+    ``bulb_tightening`` scores against (bulb_tightening.py:1984).  They differ
+    only in who solves the IK:
 
-    Captures the object's orientation before and after the rotation sequence
-    and verifies that at least 30 % of the requested angular change was
-    realised.  When the object is not firmly gripped the expert
-    ``gripper_rotate`` may complete without errors yet fail to rotate the
-    object — the orientation check catches this.
+      * ``feed_lead_m`` given — the task's own ``_ik_to_center`` differential
+        servo, one iteration carrying one 1/steps of the twist plus the
+        matched axial advance (``_sim_gripper_feed``).  Needed where the twist
+        is locked to a thread's lead.
+      * ``feed_lead_m`` omitted — the same rotation with the advance at zero,
+        stepped through the task's ``_ik_to_center`` when it has one and
+        through the planner otherwise.
+
+    The base task's ``gripper_rotate`` (envs/_base_task.py:1109) is
+    deliberately not used on either path.  It rotates the hand's position
+    about the object and then writes the hand's orientation back unchanged
+    (``new_gripper_center.q = gripper_center_pose.q.copy()``), so the fingers
+    never turn and a held object is only dragged.  Measured 2026-11-15 on
+    ``pull_out_key``: a 0.10 rad request moved the key 5.4 mm and turned it
+    0.3 deg, and the same algebra moves the hand 17 mm for a 90 deg request
+    with no orientation change at all.
+
+    Captures the object's orientation before and after the sequence and
+    verifies that at least 30 % of the requested angular change was realised,
+    with a 0.05 rad floor.  A twist that runs without turning the object is
+    the signature of a slipping grasp or of an object caught on something, and
+    this check is what reports it.
     """
     global _TASK
     if feed_lead_m is not None:
         return _sim_gripper_feed(object_name, total_angle_rad, steps, feed_lead_m)
+
+    from envs.utils.atom import Action
+    from envs.utils.transforms import Pose
+
+    import transforms3d as t3d
 
     actor = _find_actor(object_name)
     if actor is None:
@@ -2508,14 +2606,53 @@ def _sim_rotate_gripper(object_name: str, total_angle_rad: float,
                 "message": f"Object '{object_name}' not found",
                 "tactile": _sim_get_tactile_data()}
 
+    magnitude = abs(float(total_angle_rad))
+    spin = 1.0 if float(total_angle_rad) >= 0.0 else -1.0
+    steps = max(1, min(int(steps), _TWIST_MAX_STEPS))
+    steps = max(steps, int(np.ceil(magnitude / _TWIST_MAX_STEP_RAD)))
+    step_angle = magnitude / steps
+
+    if magnitude <= 1e-9:
+        # A zero twist is a hold, not an approach.  Nothing to turn, and the
+        # 30 % floor below would read an object nobody touched as one that
+        # failed to follow.
+        return {"success": True,
+                "plan_success": bool(_TASK.plan_success),
+                "message": f"No twist requested for '{object_name}'",
+                "step": _TASK.step_count,
+                "tactile": _sim_get_tactile_data()}
+
     # --- capture pre-rotation orientation ------------------------------------
     quat_before = np.asarray(actor.get_pose().q, dtype=np.float64)
 
     # --- execute rotation -----------------------------------------------------
-    angle_per_step = total_angle_rad / steps
-    for _ in range(steps):
-        _TASK.gripper_rotate(actor, angle_per_step, steps=1, is_save=False)
+    manager = _TASK._robot_manager
+    start = manager.get_gripper_center_pose()
+    servo = hasattr(_TASK, "_ik_to_center")
+    stopped_at: int | None = None
+    for index in range(1, steps + 1):
+        quat = t3d.quaternions.qmult(
+            t3d.quaternions.axangle2quat(
+                [0.0, 0.0, 1.0], spin * step_angle * index),
+            start.q,
+        )
+        center = Pose(np.array(start.p, dtype=np.float64), quat)
+        try:
+            if servo:
+                moved = bool(_TASK._ik_to_center(center))
+            else:
+                moved = bool(_TASK.move(
+                    [Action(action="move",
+                            target_pose=manager.gripper_center_to_ee(center))],
+                    tag="rotate", delay=True, is_save=False,
+                ))
+        except Exception as exc:
+            logger.error("rotate_gripper sub-move raised: %s", exc)
+            moved = False
         _record_frame("rotate:step")
+        if not moved:
+            stopped_at = index
+            break
 
     # --- verify object actually rotated ---------------------------------------
     quat_after = np.asarray(actor.get_pose().q, dtype=np.float64)
@@ -2524,32 +2661,46 @@ def _sim_rotate_gripper(object_name: str, total_angle_rad: float,
     dot = float(np.clip(np.abs(np.dot(quat_before, quat_after)), -1.0, 1.0))
     actual_angle = 2.0 * np.arccos(dot)
 
-    # Allow ~10° tolerance for noise / settling, but flag if < 30 % of
-    # requested angle was achieved (object barely moved = not gripped).
-    min_expected = max(abs(total_angle_rad) * 0.3, 0.05)  # at least 3°
+    # 30 % of the request, with a 0.05 rad floor for short twists: below that
+    # the object did not follow the hand, whatever the pads say.
+    min_expected = max(magnitude * 0.3, 0.05)
     rotated = actual_angle >= min_expected
+
+    if stopped_at is not None:
+        _TASK.plan_success = True
+        return {
+            "success": False,
+            "plan_success": _TASK.plan_success,
+            "message": (
+                f"Rotation stopped at sub-move {stopped_at}/{steps} "
+                f"({np.rad2deg(step_angle * stopped_at):.1f}° of "
+                f"{np.rad2deg(total_angle_rad):.1f}°): the hand could not "
+                f"reach the next twist step"
+            ),
+            "step": _TASK.step_count,
+            "tactile": _sim_get_tactile_data(),
+        }
 
     success = bool(_TASK.plan_success) and rotated
     if not success:
         _TASK.plan_success = True  # unblock subsequent actions
-        if not rotated:
-            return {
-                "success": False,
-                "plan_success": _TASK.plan_success,
-                "message": (
-                    f"Object '{object_name}' rotated only {np.rad2deg(actual_angle):.1f}° "
-                    f"(requested {np.rad2deg(total_angle_rad):.1f}°).  "
-                    f"The object may not be firmly gripped — try closing the "
-                    f"gripper again with a higher force_threshold, or re-grasp."
-                ),
-                "step": _TASK.step_count,
-                "tactile": _sim_get_tactile_data(),
-            }
-        return {"success": False,
-                "plan_success": _TASK.plan_success,
-                "message": "Rotation failed",
-                "step": _TASK.step_count,
-                "tactile": _sim_get_tactile_data()}
+        # The old wording sent the agent to a higher force_threshold, which on
+        # a rigid part is a depth the fingers cannot reach: three of five
+        # pull_out_key trials on 2026-11-15 ended on "Gripper action failed
+        # (qpos=0.0000 depth=26.33mm target=20.50mm)" after following it.
+        return {
+            "success": False,
+            "plan_success": _TASK.plan_success,
+            "message": (
+                f"Object '{object_name}' rotated only {np.rad2deg(actual_angle):.1f}° "
+                f"(requested {np.rad2deg(total_angle_rad):.1f}°): the hand "
+                f"turned and the object did not follow.  Either the grasp is "
+                f"not holding it — re-grasp — or the object is caught on "
+                f"something, and turning harder is not the answer."
+            ),
+            "step": _TASK.step_count,
+            "tactile": _sim_get_tactile_data(),
+        }
 
     return {"success": True,
             "plan_success": _TASK.plan_success,
@@ -2575,7 +2726,9 @@ def _sim_get_grasp_pose(object_name: str, allow_ground_truth: bool = False) -> d
     ``ee_pose - object_pose`` together with the grasp quaternion.  Subsequent
     calls (a re-grasp after the object slipped out) return ``object_pose +
     offset`` so the pose tracks the object wherever it now lies, instead of
-    returning the EE's current (possibly far-from-object) pose.
+    returning the EE's current (possibly far-from-object) pose.  That path is
+    for privileged callers only; a non-privileged one gets the hand's own pose
+    on every call.
 
     NOTE: the cache is keyed by object name but seeded by the EE pose at the
     first call — only the object that ``pre_move`` anchored (EE directly
@@ -2584,11 +2737,45 @@ def _sim_get_grasp_pose(object_name: str, allow_ground_truth: bool = False) -> d
     (e.g. above a previously filled slot), which is why the API docs tell
     agents to construct such grasps from a measured offset instead.
 
-    Returns ``{"position": None, ...}`` when the object cannot be found.
+    Returns ``{"position": None, ...}`` when the object cannot be found.  Only
+    the privileged path looks the object up: the non-privileged answer is the
+    hand's pose and does not depend on the name, so it is returned for any
+    name rather than 404ing on one the caller has no way to learn.
     """
     global _TASK
 
-    # Verify the object exists in the scene
+    if not allow_ground_truth:
+        # The hand is the only pose this line owns.  The offset cache below
+        # would return object_pose + offset, and object_pose comes from
+        # `actor.get_pose()` — the simulator — so two calls differenced give
+        # the object's true displacement to the millimetre.  That is exactly
+        # what a non-privileged caller is supposed to be without, and on
+        # pull_out_key it was the whole of the only passing seed on
+        # 2026-11-15: the agent probed a 4 mm lift and read the key's own rise
+        # (0.198 -> 0.201 m), which no sensor on that line can see.
+        #
+        # The hand's own pose is what the encoders know.  If the object stopped
+        # following the hand the two differ, and the caller is free to be wrong
+        # about it — which is the question a lift is supposed to settle.
+        ee_pose = _TASK._robot_manager.get_ee_pose()
+        logger.info(
+            "Grasp pose for '%s': non-privileged, hand at %s",
+            object_name, np.asarray(ee_pose.p),
+        )
+        return {
+            "position": np.asarray(ee_pose.p, dtype=np.float64).tolist(),
+            "quaternion_wxyz": np.asarray(ee_pose.q, dtype=np.float64).tolist(),
+        }
+
+    # Verify the object exists in the scene.  This sits BELOW the
+    # non-privileged return on purpose.  That branch answers with the hand's
+    # own pose and never reads the object, so checking the name first turned
+    # the one hand-pose call an agent has -- get_ee_pose is deliberately not
+    # in functions() -- into a 404 for anyone who could not guess a PRIM name.
+    # On 2026-11-15 four of five put_bottle_in_shelf seeds died there: three
+    # asked for "bottle", which is what the task prompt calls the object, and
+    # one asked for "hidden_object", the example in this API's own docstring,
+    # against a scene whose PRIM is "prism".
     obj_data = _sim_get_object_pose(object_name, return_bbox_extent=False)
     if not obj_data["found"]:
         return {"position": None, "quaternion_wxyz": None}
@@ -2705,12 +2892,40 @@ def _find_actor(object_name: str):
         # an actor name.  Tasks expose role -> actor via _resolve_public_
         # object_name + public_actor_map; use them when plain name matching
         # fails so role names stay addressable.
-        return _find_public_role_actor(object_name)
+        role_actor = _find_public_role_actor(object_name)
+        if role_actor is not None:
+            return role_actor
+        return _find_task_attribute_actor(object_name)
     if len(candidates) == 1:
         return candidates[0]
     # Pick the actor closest to the workspace centre
     best = min(candidates, key=lambda a: np.linalg.norm(a.get_pose().p - _WORKSPACE_CENTER))
     return best
+
+
+def _find_task_attribute_actor(object_name: str):
+    """Resolve a prompt noun to the actor the task exposes under that name.
+
+    Several upstream tasks register an actor under whatever PRIM name the USD
+    author chose and then expose it as an attribute named after the noun their
+    own prompt uses.  put_bottle_in_shelf registers the bottle as ``"prism"``
+    and calls it ``self.bottle``; neither name appears in any endpoint, so a
+    ground-truth caller asking for "bottle" -- the word the task's own prompt
+    gives it -- got a 404 for the one object it was told to carry.  Every seed
+    of the 2026-11-15 ground-truth control run died there.
+
+    Only attributes that ARE actors in the scene are matched, so no other task
+    attribute becomes addressable this way.  Returns None when nothing matches.
+    """
+    global _TASK
+    actors = _TASK._actor_manager.actors
+    candidate = getattr(_TASK, object_name, None)
+    if candidate is None:
+        return None
+    for actor in actors.values():
+        if candidate is actor:
+            return actor
+    return None
 
 
 def _find_public_role_actor(object_name: str):

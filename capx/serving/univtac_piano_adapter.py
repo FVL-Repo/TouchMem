@@ -104,12 +104,10 @@ STILL_FRACTION = 0.10
 # single commanded move in this task needs.
 MOVE_STEP_LIMIT = 300
 
-# Finger settling.  The index actuator is a position servo; a command is only
-# reported as landed when the joint is within this of it, or when the effort
-# limit stops it there (a key at its hard stop).  The hold is what makes a
-# press or a release spend enough simulated time to score.
-FLEX_TOL_RAD = 0.01
-FLEX_SETTLE_LIMIT = 20
+# Finger settling.  The index actuator is a position servo; a command counts as
+# landed once the joint stops moving, measured as a change below this per step.
+# The hold is what makes a press or a release spend enough simulated time to
+# score.
 FLEX_STALL_RAD = 0.0005
 SETTLE_STEPS = 2
 HOLD_STEPS = 6  # 0.2 s at 30 control steps/s -- more than the 0.12 s a note needs
@@ -141,20 +139,6 @@ EPISODE_OVER_MESSAGE = (
 # force this server does not otherwise log, so a run that misses a note
 # cannot be explained after the fact without it.  Nothing reads it back.
 TRACE_FILE = "physical_trace.jsonl"
-
-
-def _quat_angle(q_a, q_b) -> float:
-    """Absolute angle between two wxyz quaternions, radians.
-
-    Kept for the orientation check a future piano variant with a movable
-    wrist would need; the served arm variant's orientation is fixed and
-    ``goto`` ignores the commanded quaternion.
-    """
-    a = np.asarray(q_a, dtype=np.float64).reshape(4)
-    b = np.asarray(q_b, dtype=np.float64).reshape(4)
-    a = a / max(np.linalg.norm(a), 1e-12)
-    b = b / max(np.linalg.norm(b), 1e-12)
-    return float(2.0 * np.arccos(np.clip(abs(float(np.dot(a, b))), 0.0, 1.0)))
 
 
 class _RobotManagerShim:

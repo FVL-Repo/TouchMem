@@ -34,8 +34,20 @@ _DEFAULT_CAMERA = "head"
 # whole viewport region (camera pointed at a wall or its own arm) —
 # neither is the queried object.  Back-projected points within
 # _NEAR_CAMERA_M of the camera are the robot's own arm, not the object.
+#
+# The ceiling was 10000 until 2026-11-15, when put_bottle_in_shelf made the
+# target of the task a LARGE object for the first time.  Its shelf is 42577
+# pixels in the 480x270 head view, four times the old ceiling, so the mask
+# that was the answer was discarded as "a whole viewport region" and the
+# caller was handed the next-best candidate instead — the tabletop, at
+# 0.003 m, 42 cm from the shelf's own origin.  Nothing about that mask is
+# implausible: it is a solid object at metric depth, near the middle of the
+# range, not close to the camera.  The ceiling now sits at 46% of the frame,
+# which still rejects a view filled by a wall, and the near-camera rule still
+# rejects the robot's own arm, so this widens what counts as an object
+# without removing either guard.
 _MIN_POINTS = 30
-_MAX_POINTS = 10000
+_MAX_POINTS = 60000
 _NEAR_CAMERA_M = 0.05
 
 
@@ -67,19 +79,27 @@ class UniVTACPerceptionApi(UniVTACTactileApi):
         over-correct from it. quaternion_wxyz is unreliable, so disregard it.
 
         Args:
-            object_name: The natural-language text prompt describing the object.
+            object_name: Text prompt handed to the segmenter. It is matched
+                against the image, not against the scene's own names, so a
+                label can return whatever region the segmenter associates
+                with that word -- including a large background surface.
+                Describe what the object looks like when a name returns
+                the wrong region.
             return_bbox_extent:  Whether to return the axis-aligned world-frame
                 bbox size. Default is False.
             camera:  Which camera to perceive from, "head" (whole workspace) or
                 "wrist" (near the gripper). Default is "head".
 
         Perception is heuristic and can fail: a mask must back-project to
-        between 30 and 10000 valid depth points, and must not be dominated
+        between 30 and 60000 valid depth points, and must not be dominated
         by points within 5 cm of the camera (the robot's own arm), to be
         trusted.  Queries that pass nothing plausible raise RuntimeError
         after one automatic re-fetch — usually the object is out of view:
         move the gripper for a better vantage and re-query, or fall back
-        to the fixed layout described in the prompt.
+        to the fixed layout described in the prompt.  A query that returns
+        a region the wrong size or in the wrong place does not raise: it
+        answers, and the answer is wrong.  Re-phrase that query rather
+        than repeating it.
 
         Returns:
             position: (3,) XYZ in meters (median of the back-projected points).
@@ -123,23 +143,24 @@ class UniVTACPerceptionApi(UniVTACTactileApi):
         """Sample a grasp pose without reading the object's true pose.
 
         This is the non-privileged line: the pose is never built from the
-        simulator's scene. On the FIRST call the server caches the hand's
-        offset from the object and returns the hand's own pose at that moment,
-        not a pose above the object; later calls replay that offset, so the
-        position follows the object's displacement, not its location. Only the
-        quaternion — the hand's orientation at that call — is a usable grasp
-        orientation.
+        simulator's scene. Every call returns the hand's own pose at that
+        moment — where the fingers are, not where the object is — and the
+        quaternion is the hand's current orientation. Where the hand is and
+        where the object is agree only while the object is following it; this
+        call cannot tell the two apart, so a displacement read here is a
+        displacement of the hand.
 
         Args:
-            object_name: The simulator PRIM name of the object (e.g.
-                "hidden_object"), not a perception phrase; a SAM3 phrase
-                returns a 404. (Perception prompts only apply to
-                get_object_pose.)
+            object_name: Accepted for signature compatibility and otherwise
+                ignored.  This line answers with the hand's pose, which does
+                not depend on the object, so any string works and the server
+                does not look it up.  (Use a real PRIM name only if you also
+                need the privileged line to answer.)
 
         Returns:
-            position: (3,) XYZ in meters — the hand's pose at the first call.
-            quaternion_wxyz: (4,) WXYZ unit quaternion — a usable grasp
-                orientation.
+            position: (3,) XYZ in meters — the hand's pose at this call.
+            quaternion_wxyz: (4,) WXYZ unit quaternion — the hand's
+                orientation at this call.
         """
         return super().sample_grasp_pose(object_name)
 

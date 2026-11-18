@@ -1,0 +1,65 @@
+# UniVTAC: lift_can (non-privileged / perception)
+# Object poses come from SAM3 segmentation + depth back-projection instead of the
+# simulator's ground-truth /object_pose endpoint.
+# Usage: ./capx/envs/launch.py --config-path env_configs/univtac/lift_can/univtac_lift_can_non_privileged.yaml
+#
+# Same scene, same reset draw, same primitives, same check as
+# univtac_lift_can.yaml, so a run here is comparable seed for seed.  The only
+# thing that moves is the API class: UniVTACPerceptionApi answers get_object_pose
+# from the head camera (centroid of the segmented pixels) and sample_grasp_pose
+# with the hand's own pose.  Motion, tactile and check_success are inherited
+# unchanged, because none of them read the object's ground-truth pose back into
+# the agent's hands.
+#
+# The task class is the perception one (UniVTACLiftCanPerceptionCodeEnv).  It
+# exists because the first run on this line (2026-11-15, 0/5) produced two
+# findings that are about the hand-over rather than the task: the episode starts
+# with the fingers already at the grasp and the shipped wording did not say so,
+# and depth-grip-scale's "20.5" example is a number this object never reaches.
+# See the class docstring in capx/envs/tasks/tactile/univtac_lift_can.py.  The
+# scene, the reset draw, the primitives and the check are untouched, so a run
+# here is still comparable seed for seed with the first one.
+#
+# SAM3 must be up before this runs (it is a separate service from the sim):
+#   bash scripts/launch_sam3_server.sh 1 8114
+#
+# The UniVTAC server must already be listening on 8120:
+#   bash scripts/launch_univtac_server.sh lift_can 8120 <gpu> 0
+#
+# Trial id IS the seed, and range(resume_idx, total_trials + 1) is what runs,
+# so move `trials` and `resume_idx` together.
+env:
+  _target_: capx.envs.tasks.tactile.univtac_lift_can.UniVTACLiftCanPerceptionCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/univtac/lift_can/low_level_lift_can.yaml
+    privileged: false
+    apis:
+      - UniVTACPerceptionApi
+
+api_servers:
+  - _target_: capx.serving.launch_univtac_server.main
+    task: lift_can
+    port: 8120
+    host: 127.0.0.1
+
+  - _target_: capx.serving.launch_sam3_server.main
+    device: cuda
+    port: 8114
+    host: 127.0.0.1
+
+record_video: true
+# v2 keeps the 2026-11-15 0/5 baseline (same five seeds) intact for comparison.
+# What changed is delivery only: the prompt now says the hand starts at the
+# grasp, and depth-grip-scale is withheld.
+output_dir: ./outputs/univtac_lift_can_non_privileged_v2
+
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+# 2026-11-15: 5 seeds, the same width as the other perception lines, so the runs
+# can be read side by side.
+trials: 5
+num_workers: 1  # Isaac Sim is not parallel-safe

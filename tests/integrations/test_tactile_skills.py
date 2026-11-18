@@ -663,8 +663,15 @@ def test_the_only_hook_override_is_the_perception_bulb_variant() -> None:
     written for it instead of letting type-routing hand it the strap and bulb
     recipes.
 
-    Nothing else opts out or names skills, so a third override appearing here
-    is a decision, not a drift.
+    The three tasks added after it (2026-11) each subtract from their routing
+    rather than replace it — the key drops the approach / transport / placing
+    rules for episodes it never runs, the shelf drops the two that assume the
+    hand is empty, the can's perception variant drops `depth-grip-scale`
+    because that measurement is not on this line.  Each class carries the
+    reasoning; they are listed here so a further override has to be argued for.
+
+    Nothing else opts out or names skills, so an override appearing here is a
+    decision, not a drift.
     """
     from capx.envs.tasks import tactile as tactile_tasks
     import importlib
@@ -682,6 +689,10 @@ def test_the_only_hook_override_is_the_perception_bulb_variant() -> None:
     assert set(declared) == {
         "UniVTACBulbTighteningPerceptionCodeEnv",
         "UniVTACArmShadowPianoCodeEnv",
+        "UniVTACPullOutKeyCodeEnv",
+        "UniVTACPullOutKeyPerceptionCodeEnv",
+        "UniVTACPutBottleInShelfCodeEnv",
+        "UniVTACLiftCanPerceptionCodeEnv",
     }, declared
     assert declared["UniVTACArmShadowPianoCodeEnv"] == (
         "piano-gel-force-band",), declared["UniVTACArmShadowPianoCodeEnv"]

@@ -59,8 +59,6 @@ DEFAULT_THRESHOLDS: dict[str, float] = {
     "plateau_steps": 5,
 }
 
-EVENT_NAMES = ("contact", "hard_depth", "shear_spike", "slip", "plateau", "asymmetry")
-
 # stop_on key (event short name) -> DEFAULT_THRESHOLDS key it overrides
 # with a numeric value (booleans just enable the event, not thresholds).
 # Keys are short names in the request, long names in the defaults dict.

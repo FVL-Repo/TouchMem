@@ -31,6 +31,12 @@ task_types:
     - hardness_classify
     - grasp_classify
     - tactile_memory_match
+    # can_empty_select (2026-11-14) asks the same question as weight_classify
+    # with a reference in the scene: two cans, one empty and one full, and the
+    # pair has to be compared rather than measured against an absolute.  The
+    # gel's shear is the whole answer; the basket at the end is only where the
+    # answer is delivered, which is why it belongs here and not in manipulate.
+    - can_empty_select
   insert:
     # Tactile is the process signal: contact, tilt, jam, seating.
     - insert_hdmi

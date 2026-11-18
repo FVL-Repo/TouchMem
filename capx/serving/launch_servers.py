@@ -485,14 +485,6 @@ def _tcp_check(host: str, port: int, timeout: float = 1.0) -> bool:
 # Display
 # ---------------------------------------------------------------------------
 
-_STATUS_SYMBOLS = {
-    "starting": "...",
-    "ready": "OK",
-    "failed": "FAIL",
-    "timeout": "TIMEOUT",
-}
-
-
 def print_allocation_table(servers: list[dict[str, Any]]) -> None:
     """Print a summary table of the planned server allocation."""
     header = f"{'Server':<12} {'Port':<7} {'GPU':<6} {'VRAM (MB)':<10}"

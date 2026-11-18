@@ -2,6 +2,7 @@ from .univtac_arm_shadow_piano import UniVTACArmShadowPianoCodeEnv
 from .univtac_blind_pick import UniVTACBlindPickCodeEnv
 from .univtac_blind_pick_balls import UniVTACBlindPickBallsCodeEnv
 from .univtac_bulb_tightening import UniVTACBulbTighteningCodeEnv
+from .univtac_can_empty_select import UniVTACCanEmptySelectCodeEnv
 from .univtac_grasp_classify import UniVTACGraspClassifyCodeEnv
 from .univtac_hardness_classify import UniVTACHardnessClassifyCodeEnv
 from .univtac_insert_hdmi import UniVTACInsertHDMICodeEnv
@@ -19,6 +20,7 @@ from .univtac_wipe_vase import UniVTACWipeVaseCodeEnv
 
 __all__ = [
     "UniVTACBulbTighteningCodeEnv",
+    "UniVTACCanEmptySelectCodeEnv",
     "UniVTACInsertHoleCodeEnv",
     "UniVTACInsertTubeCodeEnv",
     "UniVTACInsertHDMICodeEnv",

@@ -164,13 +164,6 @@ class Calibrator:
     def rel_z(self) -> float:
         return self.cli.detail()["prism_pos"][2]
 
-    def state_of(self, rel_z: float) -> str:
-        if rel_z < SEATED_REL_Z:
-            return "seated"
-        if rel_z < ENTERING_REL_Z:
-            return "entering"
-        return "high"
-
     def descend_until(self, state: str, target_rel_z: float,
                       max_steps: int = 12) -> float:
         """Descend in 2 mm steps until target depth or 4 stalled steps."""

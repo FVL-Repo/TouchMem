@@ -1,0 +1,76 @@
+# UniVTAC: lift_can (non-privileged / perception, multi-turn)
+#
+# The single-turn perception file with a decision turn between code blocks: after
+# each block the model is shown what it printed, what it raised, and images of
+# where the arm ended up, and is asked to REGENERATE or FINISH.  Same scene,
+# same reset draw, same primitives, same check, same class, same delivered
+# skills -- the only difference is that a program which stops early gets a
+# second look instead of ending the episode.
+#
+# What it is for: of the 30 single-turn seeds (2026-11-15, 16/30), nine failed by
+# raising on their own verdict -- "cannot reliably localize the can", "grasp is
+# not confirmed" -- inside the first hundred seconds, with the can still in the
+# fingers.  Those are exactly the programs a second turn can salvage, and this
+# config is how that is measured.
+#
+#   bash scripts/launch_sam3_server.sh 1 8114
+#   bash scripts/launch_univtac_server.sh lift_can 8120 <gpu> 0
+#
+# Trial id IS the seed, and range(resume_idx, total_trials + 1) is what runs, so
+# a single seed N is `--resume-idx N --total-trials N`.
+env:
+  _target_: capx.envs.tasks.tactile.univtac_lift_can.UniVTACLiftCanPerceptionCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/univtac/lift_can/low_level_lift_can.yaml
+    privileged: false
+    apis:
+      - UniVTACPerceptionApi
+
+    multi_turn_prompt: |
+      The following code blocks were just executed:
+      ```python
+      {executed_code}
+      ```
+      The current console stdout is:
+      ```
+      {console_stdout}
+      ```
+      The current console stderr is:
+      ```
+      {console_stderr}
+      ```
+      If there were errors during compilation or execution, the console stderr
+      will show them — consider regenerating the code to fix them.
+      If no errors but the task check failed, query the environment state
+      through perception tools (get_object_pose, get_tactile_data)
+      and prints to understand what went wrong, then REGENERATE.
+      Please respond with EXACTLY ONE of:
+      - The word 'REGENERATE' followed immediately by new Python code in a fenced
+        code block (```python...```) if you want to modify the code.
+      - The word 'FINISH' if the task appears to be complete.
+
+api_servers:
+  - _target_: capx.serving.launch_univtac_server.main
+    task: lift_can
+    port: 8120
+    host: 127.0.0.1
+
+  - _target_: capx.serving.launch_sam3_server.main
+    device: cuda
+    port: 8114
+    host: 127.0.0.1
+
+record_video: true
+save_multiturn_prompts: true
+use_legacy_multi_turn_decision_prompt: true
+
+output_dir: ./outputs/univtac_lift_can_non_privileged_v2_multiturn
+
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+trials: 30
+num_workers: 1  # Isaac Sim is not parallel-safe

@@ -1,15 +1,72 @@
 # UniVTAC: pull_out_key
 # Usage: uv run capx/envs/launch.py --config-path env_configs/univtac/pull_out_key/univtac_pull_out_key.yaml
-
+#
+# The server must be started BEFORE this, on the same port:
+#   bash scripts/launch_univtac_server.sh pull_out_key 8120 <gpu> 0
+#
+# --- What the task is ---------------------------------------------------------
+#
+# A keyed slot rests on the table at (0.50, 0.00) and the key stands in it.
+# The robot starts already gripping the key: the task's pre_move approaches it
+# with grasp_actor(pre_dis=0.08, dis=0.0) and closes, so the first call of the
+# episode is a twist, not an approach.
+#
+# Three things are drawn at reset (envs/pull_out_key.py:_reset_actors):
+#   - the whole rig's yaw, uniform in +-45 degrees;
+#   - the key's yaw relative to the slot, uniform in [-90, -45] degrees --
+#     i.e. the blade starts crosswise to the hole it has to pass;
+#   - the slot's xy seat, +-5 mm.
+#
+# Scoring (envs/pull_out_key.py:check_success): the key's own origin above
+# z = 0.09 (it starts at 0.0805), the key's z axis within 15 degrees of world z,
+# the slot's x axis still within 0.99 of world x -- the slot may not be turned
+# -- and the EE within 14 cm of the key, i.e. still holding it.  Nothing is
+# submitted; the check reads the physical state.
+#
+# --- Why the turn and the pull are one criterion ---------------------------------
+#
+# The key only leaves the slot once the blade has come round to the slot's
+# heading, and the expert spends the pull on both: it turns by -key_rotation
+# (45-90 degrees) plus a 5-9 degree over-rotation, backs off about 3 degrees to
+# settle, then translates 3 cm along the tool axis.  A pull started early drags
+# the slot, which is the third term of the check -- so the episode fails on the
+# pull, not on the turn.
+#
+# --- One process serves the whole seed range ----------------------------------
+#
+# Everything the episode depends on is drawn in _reset_actors from self.rng,
+# and reset(seed) reseeds that rng from the TRIAL's seed (capx/envs/trial.py
+# passes the trial id).  So server_lifecycle stays unset (external) and one
+# server covers trials 1..N.
+#
+# Trial id IS the seed, and range(resume_idx, total_trials + 1) is what runs,
+# so move `trials` and `resume_idx` together.
+#
+# --- Budget -------------------------------------------------------------------
+#
+# No exec_alarm_seconds override: the runner default (2400 s) is kept, the same
+# as the other UniVTAC tasks.  The episode is a twist plus a 3 cm pull, about
+# 15 motion calls; an episode that cannot finish inside 2400 s has a loop in
+# it, not a slow arm.
 env:
   _target_: capx.envs.tasks.tactile.univtac_pull_out_key.UniVTACPullOutKeyCodeEnv
   cfg:
     _target_: capx.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/univtac/pull_out_key/low_level_pull_out_key.yaml
+    # Inert for UniVTAC: base.py only consults this when low_level is a
+    # gym-registry string, not a YAML path.  What makes the task readable is
+    # the API class below - UniVTACTactileApi reads /object_pose, the
+    # simulator's ground truth, whereas UniVTACPerceptionApi would segment the
+    # head camera with SAM3.  Here the two things the episode needs - the key's
+    # heading against the slot's, and whether the key lifted - are poses, which
+    # the tactile API returns directly.
     privileged: false
     apis:
       - UniVTACTactileApi
 
+# Informational only: UniVTACStubEnv defaults to 127.0.0.1:8120 (override with
+# UNIVTAC_SERVER_URL), and the server must already be listening (a free port
+# here would spawn a child that fails instantly and stall the run for 120 s).
 api_servers:
   - _target_: capx.serving.launch_univtac_server.main
     task: pull_out_key
@@ -19,5 +76,11 @@ api_servers:
 record_video: true
 output_dir: ./outputs/univtac_pull_out_key
 
-trials: 100
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+trials: 5
+resume_idx: 1
 num_workers: 1  # Isaac Sim is not parallel-safe

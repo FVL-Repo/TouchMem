@@ -1,0 +1,49 @@
+# UniVTAC: put_bottle_in_shelf — GROUND-TRUTH CONTROL, not part of the eval.
+#
+# This is the privileged line (UniVTACTactileApi: object poses come from the
+# simulator's /object_pose endpoint) with the SAME model, the SAME task class
+# and therefore the SAME 21 delivered tactile skills as
+# univtac_put_bottle_in_shelf_non_privileged.yaml.
+#
+# Its only purpose is to separate two explanations for the 0/10 the perception
+# line scored on 2026-11-15:
+#
+#   (a) perception — the shelf's segmented surface is 25 cm from the origin the
+#       task measures against, so the targets the agent computes are wrong; or
+#   (b) planning — the horizontal insert into a 5 cm-deep recess, at 2 cm
+#       tolerance, is beyond what this model can plan with move_delta alone.
+#
+# If this run also scores 0, the task is beyond the model regardless of where
+# the poses come from, and it cannot measure the skill library's
+# generalisation.  If it scores > 0, the perception line is the blocker.
+#
+# This is NOT an oracle run: no ORACLE_CODE is executed, the model still has to
+# write the program.
+#
+# The server on 8120 serves the same task for both lines; no restart needed.
+env:
+  _target_: capx.envs.tasks.tactile.univtac_put_bottle_in_shelf.UniVTACPutBottleInShelfCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/univtac/put_bottle_in_shelf/low_level_put_bottle_in_shelf.yaml
+    privileged: true
+    apis:
+      - UniVTACTactileApi
+
+api_servers:
+  - _target_: capx.serving.launch_univtac_server.main
+    task: put_bottle_in_shelf
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/univtac_put_bottle_in_shelf_gt_control
+
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+trials: 5
+resume_idx: 1
+num_workers: 1  # Isaac Sim is not parallel-safe

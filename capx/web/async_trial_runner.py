@@ -10,7 +10,6 @@ import os
 import threading
 import time
 from dataclasses import dataclass
-from typing import Any
 
 from capx.envs.configs.instantiate import instantiate
 from capx.llm.client import (
@@ -23,7 +22,6 @@ from capx.utils.launch_utils import (
     TrialSummary,
     _build_multi_turn_decision_prompt,
     _extract_code,
-    _get_visual_feedback,
     _parse_multi_turn_decision,
     _save_trial_artifacts,
 )
@@ -36,11 +34,9 @@ from capx.web.models import (
     ErrorEvent,
     ExecutionStepEvent,
     ImageAnalysisEvent,
-    ModelResponseEvent,
     ModelStreamingDeltaEvent,
     ModelStreamingEndEvent,
     ModelStreamingStartEvent,
-    ModelThinkingEvent,
     SessionState,
     StateUpdateEvent,
     ThinkingPhase,
@@ -50,7 +46,7 @@ from capx.web.models import (
     WSEventBase,
 )
 from capx.utils import execution_logger
-from capx.web.session_manager import Session, run_blocking_with_interrupt
+from capx.web.session_manager import Session
 
 logger = logging.getLogger(__name__)
 
