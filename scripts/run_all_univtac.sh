@@ -1,5 +1,5 @@
 #!/bin/bash
-# Batch evaluation across all 8 UniVTAC tasks.
+# Batch evaluation across all 18 ViTaForge tactile tasks (served via launch_univtac_server.sh).
 #
 # Usage:
 #   bash scripts/run_all_univtac.sh [model] [trials] [gpu]
@@ -10,6 +10,7 @@
 #
 # Prerequisites:
 #   - OpenRouter server running on port 8110
+#   - ViTaForge repo available (cap-x/../ViTaForge or $VITAFORGE_ROOT)
 #   - UniVTAC conda environment available
 
 set -euo pipefail
@@ -20,14 +21,24 @@ GPU="${3:-0}"
 PORT=8120
 
 TASKS=(
+    arm_shadow_piano
+    blind_pick
+    blind_pick_balls
+    bulb_tightening
+    can_empty_select
+    grasp_classify
+    hardness_classify
+    insert_hdmi
     insert_hole
     insert_tube
-    insert_hdmi
     lift_bottle
     lift_can
     pull_out_key
     put_bottle_in_shelf
-    grasp_classify
+    tactile_memory_match
+    tension_strap
+    weight_classify
+    wipe_vase
 )
 
 RESULTS_FILE="univtac_results_$(date +%Y%m%d_%H%M%S).txt"

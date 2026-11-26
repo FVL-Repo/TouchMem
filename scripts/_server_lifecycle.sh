@@ -1,7 +1,7 @@
 #!/bin/bash
 # Start/stop the UniVTAC server for a chain that needs one process per seed.
 #
-# Sourced by scripts/run_trace_chain.sh when the config sets
+# Sourced by scripts/run_skill_ablation.sh (and trace-chain runners) when the config sets
 # `server_lifecycle: per_seed` (tension_strap and the other force tasks: the
 # band modulus / thread lead is drawn from the seed before UIPC initialises,
 # and the task raises on any other combination).  Source it from the repo root;

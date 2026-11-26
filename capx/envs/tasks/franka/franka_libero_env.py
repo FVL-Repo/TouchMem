@@ -1,49 +1,6 @@
 from capx.envs.tasks.base import CodeExecutionEnvBase
 EMPTY_CODE = ""
 
-DEBUG_CODE = """
-import numpy as np
-import PIL.Image as Image
-
-ee_pos, ee_quat = get_ee_pose()
-ee_pos = np.asarray(ee_pos, dtype=np.float64).copy()
-ee_quat = np.asarray(ee_quat, dtype=np.float64).copy()
-# move ee to the left so it can see the basket
-ee_pos[1] += 0.12
-goto_pose(ee_pos, ee_quat)
-
-object_name = "basket"
-mask_pc_dict = get_object_3d_points_and_masks_from_language(object_name, use_multiview=True)
-np.save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/object_pc_points_world.npy", mask_pc_dict["points_3d"])
-filtered_points, _ = filter_noise(mask_pc_dict["points_3d"])
-np.save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/object_pc_points_world_filtered.npy", filtered_points)
-
-
-obs = get_observation()
-wrist_sam3_mask = max(segment_sam3_text_prompt(obs["robot0_eye_in_hand"]["images"]["rgb"], object_name), key=lambda x: x["score"])
-agentview_sam3_mask = max(segment_sam3_text_prompt(obs["agentview"]["images"]["rgb"], object_name), key=lambda x: x["score"])
-
-def _overlay_mask_red(rgb_array, mask_array, alpha=0.4):
-    overlay = np.array(rgb_array, dtype=np.float64).copy()
-    mask_bool = np.asarray(mask_array, dtype=bool)
-    if mask_bool.ndim == 3:
-        mask_bool = mask_bool.any(axis=-1)
-    overlay[mask_bool, 0] = overlay[mask_bool, 0] * (1 - alpha) + 255 * alpha
-    overlay[mask_bool, 1] = overlay[mask_bool, 1] * (1 - alpha) + 0 * alpha
-    overlay[mask_bool, 2] = overlay[mask_bool, 2] * (1 - alpha) + 0 * alpha
-    return Image.fromarray(overlay.astype(np.uint8))
-
-ext_rgb = obs["agentview"]["images"]["rgb"]
-wrist_rgb = obs["robot0_eye_in_hand"]["images"]["rgb"]
-
-Image.fromarray(ext_rgb).save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/external_cam.png")
-Image.fromarray(wrist_rgb).save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/wrist_cam.png")
-_overlay_mask_red(ext_rgb, mask_pc_dict["agentview_mask"]).save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/external_cam_obj_mask.png")
-_overlay_mask_red(wrist_rgb, mask_pc_dict["wrist_mask"]).save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/wrist_cam_obj_mask.png")
-_overlay_mask_red(wrist_rgb, wrist_sam3_mask["mask"]).save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/wrist_cam_sam3_mask.png")
-_overlay_mask_red(ext_rgb, agentview_sam3_mask["mask"]).save(f"/home/karimelrafi/hyrl_release/HyRL/debug_grasping_mar12/external_cam_sam3_mask.png")
-"""
-
 PICK_X_PLACE_IN_BASKET_CODE = """
 # object_name = "blue alphabet soup can"
 object_name = "milk carton"
@@ -465,7 +422,6 @@ class FrankaLiberoCodeEnv(CodeExecutionEnvBase):
 
     # oracle_code = PICK_X_PLACE_IN_BASKET_CODE
     # oracle_code = PICK_MILK_PLACE_IN_BASKET_CODE
-    # oracle_code = DEBUG_CODE
     # oracle_code = EMPTY_CODE
 
 

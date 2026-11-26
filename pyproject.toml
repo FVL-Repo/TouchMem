@@ -194,6 +194,10 @@ extend-exclude = [
 "capx/third_party/**" = ["ALL"]
 
 
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+norecursedirs = ["capx/third_party", "outputs", ".venv", "web-ui"]
+
 [tool.setuptools.package-data]
 "capx.envs" = [
   "assets/ur5_pick_place/*.xml",

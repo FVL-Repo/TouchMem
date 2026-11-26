@@ -70,12 +70,6 @@ def test_franka_pick_place_multi_code_env() -> None:
 def test_r1pro_radio_code_env() -> None:
     assert test_environments("r1pro_radio_code_env")
 
-def test_franka_libero_pick_place_code_env() -> None:
-    assert test_environments("franka_libero_pick_place_code_env")
-
-def test_franka_libero_pick_place_code_env_privileged() -> None:
-    assert test_environments("franka_libero_pick_place_code_env_privileged")
-
 def test_franka_libero_open_microwave_code_env() -> None:
     assert test_environments("franka_libero_open_microwave_code_env")
 

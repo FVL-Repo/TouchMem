@@ -104,25 +104,25 @@ def _visualize_masks(
         plt.show()
 
 
-image_path = "first_frame.jpg"
-image = Image.open(image_path)
+if __name__ == "__main__":
+    image_path = "first_frame.jpg"
+    image = Image.open(image_path)
 
-molmo_det_fn = init_molmo()
-points = molmo_det_fn(
-    image, objects=["handle of the square nut", "square nut center", "square block"]
-)
-print(points)
-
-
-sam2_det_fn = init_sam2_point_prompt()
-for point_name, _point_coords in points.items():
-    scores, masks = sam2_det_fn(image, point_coords=points[point_name])
-    print(scores, masks)
-
-    _visualize_masks(
-        image=image,
-        point_coords=points[point_name],
-        scores=scores,
-        masks=masks,
-        save_dir=f"outputs/sam2_overlays/{point_name}",
+    molmo_det_fn = init_molmo()
+    points = molmo_det_fn(
+        image, objects=["handle of the square nut", "square nut center", "square block"]
     )
+    print(points)
+
+    sam2_det_fn = init_sam2_point_prompt()
+    for point_name, _point_coords in points.items():
+        scores, masks = sam2_det_fn(image, point_coords=points[point_name])
+        print(scores, masks)
+
+        _visualize_masks(
+            image=image,
+            point_coords=points[point_name],
+            scores=scores,
+            masks=masks,
+            save_dir=f"outputs/sam2_overlays/{point_name}",
+        )

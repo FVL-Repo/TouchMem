@@ -291,16 +291,4 @@ def init_sam2_point_prompt(
 
         return scores, masks
 
-        # we need to get the scores as well
-        masks_hf = (
-            _PROCESSOR.post_process_masks(outputs.pred_masks, inputs["original_sizes"])[0][0]
-            .cpu()
-            .numpy()
-        )
-        iou_scores_hf = outputs.iou_scores[0][0].cpu().numpy()
-        mask_sort_idxs = np.argsort(iou_scores_hf)[::-1]
-        masks_hf = masks_hf[mask_sort_idxs]
-        iou_scores_hf = iou_scores_hf[mask_sort_idxs]
-        return iou_scores_hf, masks_hf
-
     return segment_from_point_prompt
