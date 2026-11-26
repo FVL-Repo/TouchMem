@@ -109,49 +109,9 @@ print(f"key ends at z={float(get_object_pose('key')[0][2]):.3f} m")
 class UniVTACPullOutKeyCodeEnv(CodeExecutionEnvBase):
     prompt = PROMPT
     oracle_code = ORACLE_CODE
-    # Delivery, not content: the same files the library routes to `manipulate`,
-    # handed over in full and cut to what this episode can use.
-    #
-    # Four things differ from the type routing this task gets by default.
-    #
-    # 1. The full rule, not the one-line form.  The compact render keeps the
-    #    headline and drops the caveats, and both failures of the 2026-11-15
-    #    non-privileged run were a headline whose caveat sat in the body:
-    #    depth-grip-scale's summary advertises "a 20.5 target lands at
-    #    20.16-20.75" and it was taken for a key that had bottomed out at 26.5,
-    #    which the close rejects outright -- seeds 2 and 3 died on the first
-    #    action that way.
-    #
-    # 2. The set.  The task starts with the key already gripped and never sets
-    #    an object down, so the approach / search / transport / placing rules
-    #    (cruise-height, descent-until-contact, grasp-pose-from-offset,
-    #    one-call-approach, descend-until-supported, seat-height-from-plate,
-    #    settle-after-release, unload-before-open, world-frame-transport) are
-    #    about episodes this one does not run.  tactile-cannot-locate is left
-    #    out too: it answers "where did it end up" with a pose read, and the
-    #    key is not segmentable on this line.  no-absolute-without-reference is
-    #    named directly -- it is typed for the classify family, and its rule
-    #    (judge from a difference, never an absolute) is the only measurement
-    #    available once the heading is gone.
-    #
-    # 3. stall-means-jam, which the type routing does not reach: it is typed
-    #    `insert` and speaks of a part that stops sinking.  On this line the
-    #    same rule is the whole of the turn: the blade stops following the
-    #    hand when it reaches its heading, and the skill's response -- back
-    #    off, retry, never add force -- is the only way past it.  Measured
-    #    2026-11-15 on the non-privileged line: of five seeds, the four that
-    #    turned and then kept turning past the stop all ended with the key
-    #    still seated; the one that did not overshoot passed.
-    #
-    # 4. search-continues-after-miss, which is routed by explicit task name to
-    #    blind_pick / blind_pick_balls and so is invisible here.  Its rule is
-    #    the one that decides this task on the perception line: a refused
-    #    motion costs one attempt, not the episode, and the try/except has to
-    #    wrap the motion calls themselves.  Measured 2026-11-15 on the
-    #    non-privileged line, after stall-means-jam was delivered: three of
-    #    five seeds found the stop, and all three died on the refusal it
-    #    raised -- the twist sat outside their try.  The one seed that caught
-    #    it turned and lifted and passed.
+    # Curated full-text skill subset for pull_out_key: omits approach/place rules
+    # (key starts gripped and is never placed) and adds stall-means-jam /
+    # search-continues-after-miss for keyway-stop handling.
     tactile_skills = (
         "stall-means-jam",
         "search-continues-after-miss",
@@ -172,31 +132,10 @@ class UniVTACPullOutKeyCodeEnv(CodeExecutionEnvBase):
     tactile_skills_verbose = True
 
 
-# --- The perception line ------------------------------------------------------
-# On UniVTACPerceptionApi the pose read returns a centroid and NO orientation
-# (the quaternion is a constant identity), so the closed loop above -- read the
-# key's heading, read the slot's, subtract -- has nothing to close on: both
-# headings come back 0 and the run declares itself aligned without turning.
-#
-# And the centroid does not rescue it.  Measured 2026-11-15 against the live
-# scene: SAM3 scores "key" at 0.02 and returns some other part of the robot,
-# while the slot block scores 0.92.  The key is a thin blade a few pixels
-# across in a 480x270 head view and is not segmentable at that resolution, so
-# nothing visual can say whether the key rose.
-#
-# What the scene does give is a mechanical stop.  Turned in 5-degree steps the
-# key follows all the way and then, at the slot's own heading, seats in the
-# keyway and refuses: measured on seeds 1-3, the last full step lands at
-# -3.9 / -4.3 / -3.2 degrees of true error and the next call delivers under
-# 1.5 of the 5 asked.  rotate_gripper reports exactly that as a refusal, so
-# the stop is readable without any sensor at all.  Backing off 3 degrees un-
-# loads it, and a 12 mm lift then carries the key on all three seeds.
-#
-# The gel still confirms the lift, because a refusal is also what a slipping
-# grasp looks like: free, the pads barely stir (shear change under 1 px);
-# held, they scrape up over the blade (25-48 px, coherence 0.08 to 0.61).
-# Both matter -- the stop finds the heading, the gel says whether the key is
-# really in hand.
+# Perception line: UniVTACPerceptionApi returns no orientation (identity quat)
+# and the thin key blade cannot be reliably segmented, so turning relies on
+# detecting the keyway mechanical stop via rotate_gripper refusal and confirming
+# lift via gel shear.
 ORACLE_CODE_PERCEPTION = """
 import numpy as np
 

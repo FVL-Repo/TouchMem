@@ -86,16 +86,10 @@ api_servers:
 record_video: true
 output_dir: ./outputs/univtac_insert_hdmi_non_privileged
 
-# Every other UniVTAC config in the repo carries this block; this file predates
-# it.  Without images the model is asked to run a perception task blind, which
-# would make the run unreadable rather than a test of anything.
 use_visual_feedback: true
 use_img_differencing: true
 visual_differencing_model: gpt-6-astra
 visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
 
-# 2026-11-15: 5 seeds, the same width as the pull_out_key perception runs, so
-# the two lines can be read side by side.  Nothing in this file changed except
-# the seed count -- the prompt, the oracle and the skill routing are as shipped.
 trials: 5
 num_workers: 1  # Isaac Sim is not parallel-safe

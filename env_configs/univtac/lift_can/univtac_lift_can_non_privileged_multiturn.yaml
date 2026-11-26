@@ -1,23 +1,8 @@
-# UniVTAC: lift_can (non-privileged / perception, multi-turn)
-#
-# The single-turn perception file with a decision turn between code blocks: after
-# each block the model is shown what it printed, what it raised, and images of
-# where the arm ended up, and is asked to REGENERATE or FINISH.  Same scene,
-# same reset draw, same primitives, same check, same class, same delivered
-# skills -- the only difference is that a program which stops early gets a
-# second look instead of ending the episode.
-#
-# What it is for: of the 30 single-turn seeds (2026-11-15, 16/30), nine failed by
-# raising on their own verdict -- "cannot reliably localize the can", "grasp is
-# not confirmed" -- inside the first hundred seconds, with the can still in the
-# fingers.  Those are exactly the programs a second turn can salvage, and this
-# config is how that is measured.
-#
+# ViTaForge: lift_can (non-privileged / SAM3 perception, multi-turn)
+# Usage:
 #   bash scripts/launch_sam3_server.sh 1 8114
 #   bash scripts/launch_univtac_server.sh lift_can 8120 <gpu> 0
-#
-# Trial id IS the seed, and range(resume_idx, total_trials + 1) is what runs, so
-# a single seed N is `--resume-idx N --total-trials N`.
+#   uv run capx/envs/launch.py --config-path env_configs/univtac/lift_can/univtac_lift_can_non_privileged_multiturn.yaml
 env:
   _target_: capx.envs.tasks.tactile.univtac_lift_can.UniVTACLiftCanPerceptionCodeEnv
   cfg:

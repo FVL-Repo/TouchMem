@@ -1,52 +1,10 @@
-# UniVTAC: tactile_memory_match (non-privileged / perception)
-# Object poses come from SAM3 text-prompt segmentation + metric depth
-# back-projection (UniVTACPerceptionApi) instead of the simulator's
-# ground-truth /object_pose endpoint.
-#
-# Scene visual facts (updated 2026-09-19):
-#   - OCCLUSION IS OFF.  `occlusion_enabled = False` (ViTaForge/envs/
-#     tactile_memory_match.py:134); the 2026-09-15 upstream sync
-#     (3ef9add, feat/composable-tactile-slots) turned the cover box back
-#     off, reversing the 2026-09-02 default it was added under.  The box
-#     constants are still declared on the class and `_create_occlusion_box`
-#     is still CALLED unconditionally (create_actors, :180), but the guard
-#     is the method's own first statement (`if not
-#     self.occlusion_enabled: self.occlusion_walls = []; return`, :523), so
-#     nothing is built.  All three cans and the
-#     pad are therefore VISIBLE from the head camera.  Everything this file
-#     used to say about blind localization / a black cover box was written
-#     against the 09-02 world and is dead — the prompt block below no longer
-#     claims it.  (The `oracle_code` block still carries the occluded-era
-#     `perceive()`/`blind_grasp()`; it only runs under --use-oracle-code.)
-#   - Fixed layout spots, re-placed to within ~2 mm every reset: reference
-#     ~[0.68, 0.24], candidate_left ~[0.60, -0.345], candidate_right
-#     ~[0.60, -0.175], match pad ~[0.42, 0.00].  Use them as the fallback
-#     when a perception query looks wrong or fails.
-#   - Grasp attempts are self-confirming — a close that reads firm contact
-#     depths (~25 mm both sides) means a can is in the fingers; 34 mm (far
-#     plane) on both sides means an empty grab.
-#   - sample_grasp_pose takes a task role name ("reference_object") and is
-#     simulator ground truth even here; the diagonal pre-grasp it returns
-#     is valid for the reference only.  Build candidate grasps from the
-#     reference's measured grasp offset instead (identical cylinders).
-#
-# The world is 8 classes (2 textures x 2 weights x 2 hardnesses) since the
-# same 2026-09-15 sync; the twin is identical in ALL THREE.  The prompt
-# block below was rewritten 2026-09-19 to match — it had still described the
-# 4-class world (texture x weight only) and told the model the twin shares
-# "texture and weight", which is false on the 8 hardness-only pairs
-# (seed 0 7 16 23 32 39 48 55).
-#
-# Note this file's `prompt:` block OVERRIDES the class-level PROMPT in
-# capx/envs/tasks/tactile/univtac_tactile_memory_match.py (base.py:116:
-# cfg.prompt wins when set), so edits to that constant do NOT reach a
-# non-privileged run.
-#
-# Servers are started manually (Isaac's main() cannot take kwargs, so the
-# runner's spawn path fails — see _start_api_servers):
-#   bash scripts/launch_sam3_server.sh 1 8114     # SAM3 (GPU 1; GPU 0 = Isaac)
+# ViTaForge: tactile_memory_match (non-privileged / SAM3 perception)
+# Usage:
+#   bash scripts/launch_sam3_server.sh 1 8114
 #   bash scripts/launch_univtac_server.sh tactile_memory_match 8120 0 <seed>
-# Usage: uv run --offline capx/envs/launch.py --config-path env_configs/univtac/tactile_memory_match/univtac_tactile_memory_match_non_privileged.yaml
+#   uv run --offline capx/envs/launch.py --config-path env_configs/univtac/tactile_memory_match/univtac_tactile_memory_match_non_privileged.yaml
+#
+# Note: The `prompt:` block below overrides the class-level PROMPT in univtac_tactile_memory_match.py.
 
 env:
   _target_: capx.envs.tasks.tactile.univtac_tactile_memory_match.UniVTACTactileMemoryMatchCodeEnv

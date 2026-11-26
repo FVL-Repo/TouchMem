@@ -1,73 +1,8 @@
-# UniVTAC: pull_out_key (non-privileged / perception line)
-#
-# The same scene as univtac_pull_out_key.yaml, with object poses coming from
-# the head camera (SAM3 text-prompt segmentation + metric depth back-projection,
-# UniVTACPerceptionApi) instead of the simulator's ground-truth /object_pose
-# endpoint.  The scene, the reset draw, the primitives and the check are
-# untouched, so a run here is comparable with the privileged ones seed for seed.
-#
-# THREE things differ from the privileged file:
-#
-#   1. apis: UniVTACPerceptionApi instead of UniVTACTactileApi.  The API class
-#      IS what "non-privileged" means on UniVTAC -- the `privileged:` key is
-#      inert here, as the privileged file explains.
-#   2. env._target_ is UniVTACPullOutKeyPerceptionCodeEnv, which carries its own
-#      PROMPT and ORACLE_CODE.  This is not cosmetic: the pose read on this
-#      line returns `quaternion_wxyz = [1, 0, 0, 0]` for every object, so the
-#      privileged solution -- read the key's heading, read the slot's, subtract
-#      -- computes an error of exactly zero on its first iteration and never
-#      turns at all.  Same for the slot-drift guard, which is what ended seed 2
-#      of the 2026-11-15 privileged run.
-#   3. output_dir, so a perception run never overwrites a privileged one.
-#
-# --- What replaces the missing measurement ------------------------------------
-#
-# Two things survive: the centroid (the median of the segmented pixels
-# back-projected through depth) and the gel.  Neither is a pose read.  SAM3
-# scores "key" at 0.02 and returns some other part of the robot, so the
-# centroid is usable only on the calls where it lands on the key at all; a
-# lift is judged by the gel, and the mechanical stop -- rotate_gripper refusing
-# a blade that has turned as far as the keyway allows -- is a measurement that
-# needs no sensor (see ORACLE_CODE_PERCEPTION).
-#
-# Until 2026-11-15 sample_grasp_pose also answered "did the key move": the
-# server returned object_pose + a cached offset, and object_pose is the
-# simulator's, so differencing two calls gave the key's true displacement on
-# this "non-privileged" line.  That was the whole of the only passing seed of
-# the first run.  It now returns the hand's own pose on every call.
-#
-# --- Delivery (2026-11-15) ---------------------------------------------------
-#
-# The task class names its 13 tactile skills and renders them in full; see
-# UniVTACPullOutKeyCodeEnv.tactile_skills for why.  No skill file was edited --
-# what changed is which ones are handed over and how much of each.
-#
-# The direction of the turn is a world fact, not a measurement: _reset_actors
-# draws key_rotation from [-90, -45] degrees, so the key always sits clockwise
-# of the slot and the correction is always the same sense.  It is stated in
-# the prompt for that reason, and the privileged prompt does not state it
-# because there the agent measures it.  That is the one asymmetry between the
-# two prompts, and it is deliberate: without an orientation readout there is no
-# way to discover the sense from the scene, and a wrong-sense search never
-# terminates (it drives the blade further into the lip).
-#
-# --- Known risks on this line ------------------------------------------------
-#
-# The lift test costs two motions per step and can, in principle, pull the pads
-# off the key.  It is kept to a centimetre, put back down on failure, and
-# guarded by detect_slip / close_gripper.  If the pads do come off, the run
-# ends with the key still seated rather than with a broken scene -- that is a
-# failed seed, not a lost episode.
-#
-# SAM3 must be up before this runs (it is a separate service from the sim):
+# ViTaForge: pull_out_key (non-privileged / SAM3 perception)
+# Usage:
 #   bash scripts/launch_sam3_server.sh 1 8114
-#
-# The UniVTAC server must already be listening on 8120, same as the privileged
-# file:
 #   bash scripts/launch_univtac_server.sh pull_out_key 8120 <gpu> 0
-#
-# Trial id IS the seed, and range(resume_idx, total_trials + 1) is what runs,
-# so move `trials` and `resume_idx` together.
+#   uv run capx/envs/launch.py --config-path env_configs/univtac/pull_out_key/univtac_pull_out_key_non_privileged.yaml
 env:
   _target_: capx.envs.tasks.tactile.univtac_pull_out_key.UniVTACPullOutKeyPerceptionCodeEnv
   cfg:
@@ -84,12 +19,6 @@ api_servers:
     host: 127.0.0.1
 
 record_video: true
-# v2 keeps the 2026-11-15 1/5 baseline (same five seeds) intact for comparison.
-# What changed between the two runs is delivery only -- the API doc now states
-# which sign of angle_rad turns which way, and stall-means-jam is handed over.
-# v3 adds search-continues-after-miss, the rule that a refused motion costs one
-# attempt rather than the episode (v2: three of five seeds died on the twist's
-# refusal, and the one seed that caught it passed).
 output_dir: ./outputs/univtac_pull_out_key_non_privileged_v3
 
 use_visual_feedback: true

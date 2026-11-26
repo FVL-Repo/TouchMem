@@ -110,27 +110,8 @@ REACHED_M = 0.0015
 REACHED_RAD = 0.03
 STABLE_STEPS = 3
 
-# What a move that stops short may still be short of its goal and count as
-# executed.  REACHED_M alone cannot catch these: a hand carrying a gripped
-# 60 mm ball drifts a couple of millimetres sideways over the last few
-# centimetres of a descent, so the arrival branch never fires and the stall
-# detector, which is right about the hand being stuck, calls a move that did
-# almost everything a failure.  On 2026-10-26 (seed 2) that cost the whole
-# episode: the last 9 cm at the bowl stopped 2.5-3.4 mm off its goal, the
-# program's catch-all read the failure as "the delivery did not happen", flew
-# the ball back to the box and dropped it there -- three times, until 240 s
-# ran out.  The run that scored 1.0 the day before hit the same 3 mm
-# near-miss and only scored because the next loop iteration happened to open
-# the gripper while still over the bowl.
-#
-# 5 mm is under twice the largest residual measured, and well inside the
-# distances callers check against afterwards (the bowl-centre test is 18 mm).
-# It cannot be folded into REACHED_M: a tolerance at or above the 2 mm
-# minimum delta answers "already there" before the hand moves (see above).
-# This branch is safe where that one is not only because it requires the hand
-# to have covered part of the distance it was asked for (STILL_FRACTION): on
-# its own it answers "OK" to a hand that never moved, whenever the caller's
-# own step is smaller than this tolerance.
+# Residual tolerance for a stalled move that still covered >= STILL_FRACTION
+# of its commanded delta (kept separate from REACHED_M so 2 mm steps still move).
 SETTLE_M = 0.005
 
 # How much of the commanded distance a move that stops inside SETTLE_M has to

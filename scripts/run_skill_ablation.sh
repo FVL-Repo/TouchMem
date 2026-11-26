@@ -1,55 +1,20 @@
 #!/bin/bash
-# Skill-family ablation: withhold one family of the tactile skill library
-# (sense / act / place) from one task and run a seed range.
-#
-# One invocation runs exactly one cell: one task, one family, one GPU, one
-# port.  Put each cell in its own process (or tmux window) to run the matrix
-# in parallel.
+# Skill-family ablation: withhold one tactile skill family (sense / act / place)
+# from one task and run a seed range (one GPU and port per process).
 #
 # Usage:
 #   bash scripts/run_skill_ablation.sh <task> <arm> [model] [first_seed] [last_seed] [gpu] [port]
 #
 # Examples:
-#   # one cell, one seed, first GPU
 #   bash scripts/run_skill_ablation.sh bulb_tightening sense gpt-6-astra 20 20 0 8120
+#   DRY_RUN=1 bash scripts/run_skill_ablation.sh tension_strap sense gpt-6-astra 1 5 0 8120
 #
-#   # four cells in parallel: one GPU and one port per process
-#   bash scripts/run_skill_ablation.sh tactile_memory_match sense gpt-6-astra 1 15 0 8120 &
-#   bash scripts/run_skill_ablation.sh tactile_memory_match act   gpt-6-astra 1 15 1 8121 &
-#   bash scripts/run_skill_ablation.sh blind_pick_balls     place gpt-6-astra 1 15 2 8122 &
-#   bash scripts/run_skill_ablation.sh tension_strap        sense gpt-6-astra 1 15 3 8123 &
-#   wait
-#
-# Seeds are trial ids (seed = trial id).  Every cell of a task runs exactly the
-# same seed range, so cells differ only in the withheld family.
-#
-# Arms: act / place / sense.  `place` delivers no skill to bulb_tightening or
-# tension_strap, so those two cells are refused instead of run as a silent
-# copy of the full library.
-#
-# Output layout (the runner inserts the model name before the last part):
-#   outputs/ablation/<task>/<model>/<arm>/trial_XX_taskcompleted_N/...
-# and next to it, per arm: _command.txt, run.log (or seed_XXX.log and
-# server_seed_XXX.log when the server is restarted per seed).
-#
-# Server lifecycle comes from the config's `server_lifecycle` key:
-#   external  the runner starts one server for the whole seed range (default);
-#   per_seed  this script owns the server: before each seed it stops whatever
-#             is on the port, starts a server on that seed, waits for /health
-#             to report the right task AND seed, runs the one trial, and stops
-#             it again.  Required by bulb_tightening, blind_pick_balls and
-#             tension_strap, whose scenes draw per-seed state before UIPC
-#             initialises.
-#
-# Prerequisites:
-#   - the model proxy on $CAPX_SERVER_URL (default 8112) is up;
-#   - each parallel process uses its own port and GPU;
-#   - for `external`, if a server already answers on the port it must be this
-#     task's, or the run is refused (a wrong scene scores nonsense).
-#
-# Env knobs: DRY_RUN=1 prints the plan without launching anything;
-# CAPX_SERVER_START_TIMEOUT and CAPX_WATCHDOG_GRACE are passed through to the
-# server starter.
+# Notes:
+# - Seeds are trial ids (seed == trial id). Output: outputs/ablation/<task>/<model>/<arm>/
+# - `server_lifecycle` in the task config controls server management:
+#   `external` (default) reuses one server; `per_seed` restarts the server per seed.
+# - Env knobs: CAPX_SERVER_URL (default :8112), DRY_RUN=1, CAPX_SERVER_START_TIMEOUT,
+#   CAPX_WATCHDOG_GRACE.
 
 set -euo pipefail
 

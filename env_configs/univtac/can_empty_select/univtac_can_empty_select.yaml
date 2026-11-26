@@ -1,74 +1,16 @@
 # ViTaForge: can_empty_select
-# Usage: uv run capx/envs/launch.py --config-path env_configs/univtac/can_empty_select/univtac_can_empty_select.yaml
-#
-# The server must be started BEFORE this, on the same port:
+# Usage:
 #   bash scripts/launch_univtac_server.sh can_empty_select 8120 <gpu> 0
-# (can_empty_select lives in the ViTaForge repo, not UniVTAC -- the server
-# picks the backing root from its task registry.)
-#
-# --- What the task is ---------------------------------------------------------
-#
-# Two upright cans stand in the workspace, one fanta and one pepsi, at
-# x = 0.50 with y = 0.02 and 0.20 (+-1 cm of xy noise drawn at reset).  One of
-# them is the empty can and the other is full; which is not visible and changes
-# with the seed.  Pick the empty one by touch and put it in the basket at
-# (0.50, -0.20).  The two cans are the same geometry and the same surface
-# texture (CAN_PHYSICS_ASSET_PATHS / CAN_VISUAL_ASSET_PATHS), so the gel is the
-# only sensor that separates them -- at 100 and 10000 kg/m^3 against a ~4.2e-4
-# m^3 mesh, a ~42 g can against a ~4.2 kg one.
-#
-# Scoring (envs/can_empty_select.py:check_success): the empty can's pose,
-# rebased on the basket's, must sit within |x|, |y| <= 0.06108 m and 0 <= z <=
-# 0.05 m.  Nothing is submitted; the check reads the physical state.
-#
-# --- The two cans are the same, and only one weight of each is in play --------
-#
-# The task spawns FOUR can actors -- fanta and pepsi, each in a light and a
-# heavy copy -- and parks the unused pair a metre away.  Only the two active
-# ones are in the workspace, and which weight each brand has drawn is the
-# answer.  The server therefore re-keys the actors after every reset
-# (_bind_can_empty_select): the active pair answers to "fanta_can"/"pepsi_can"
-# and the parked pair to "fanta_can_standby"/"pepsi_can_standby", so no name
-# on any endpoint spells "light" or "heavy".
-#
-# --- One process serves the whole seed range ----------------------------------
-#
-# Unlike bulb_tightening/tension_strap/blind_pick_balls, nothing is baked into
-# the process: the active weight, and with it which brand is the empty can, is
-# drawn in _reset_actors from self.rng, and reset(seed) reseeds that rng from
-# the TRIAL's seed (capx/envs/trial.py passes the trial id).  So
-# server_lifecycle stays unset (external) and one server covers trials 1..N.
-#
-# Trial id IS the seed, and range(resume_idx, total_trials + 1) is what runs,
-# so move `trials` and `resume_idx` together.
-#
-# --- Budget -------------------------------------------------------------------
-#
-# No exec_alarm_seconds override: the runner default (2400 s) is kept, the same
-# as the other classify tasks.  The reference oracle measures two cans (grasp,
-# 3 cm lift, put back, release) and carries the empty one over the basket --
-# about 25 motion calls, and the task's own expert spends the same shape of
-# episode.  An episode that cannot finish inside 2400 s has a loop in it, not a
-# slow arm.
+#   uv run capx/envs/launch.py --config-path env_configs/univtac/can_empty_select/univtac_can_empty_select.yaml
 env:
   _target_: capx.envs.tasks.tactile.univtac_can_empty_select.UniVTACCanEmptySelectCodeEnv
   cfg:
     _target_: capx.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/univtac/can_empty_select/low_level_can_empty_select.yaml
-    # Inert for UniVTAC: base.py only consults this when low_level is a
-    # gym-registry string, not a YAML path.  What makes this task privileged is
-    # the API class below - UniVTACTactileApi reads /object_pose, the
-    # simulator's ground truth, whereas UniVTACPerceptionApi would segment the
-    # head camera with SAM3.  Here the answer is a mass, which no camera and no
-    # pose query carries: the empty can is found by lifting both and comparing
-    # how the gel shears, whatever line reads the scene.
     privileged: false
     apis:
       - UniVTACTactileApi
 
-# Informational only: UniVTACStubEnv defaults to 127.0.0.1:8120 (override with
-# UNIVTAC_SERVER_URL), and the server must already be listening (a free port
-# here would spawn a child that fails instantly and stall the run for 120 s).
 api_servers:
   - _target_: capx.serving.launch_univtac_server.main
     task: can_empty_select

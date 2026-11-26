@@ -171,249 +171,44 @@ TASK_BACKING: dict[str, TaskBacking] = {
         "contact.yml",
         (("hardness_label", "random"),),
     ),
-    # can_empty_select (2026-11-14) is the third classification task served on
-    # the uniform profile and the first with a paired comparison: two cans stand
-    # in the workspace, one brand's can is the light (empty) one and the other
-    # brand's is heavy, and the episode scores whether the empty one ends up in
-    # the basket.  Four things worth having written down:
-    #
-    # 1. ``empty_can`` is pinned to "random" here for the reason weight_classify
-    #    pins its label: the profile would otherwise hand every trial the same
-    #    answer.  The draw happens in ``_reset_actors`` from ``self.rng``, i.e.
-    #    from the trial's seed at reset — so, unlike bulb_tightening and
-    #    tension_strap, nothing is baked into the process and one server covers
-    #    a whole seed range (``server_lifecycle: external``).
-    # 2. The actor names encode the answer: the task spawns
-    #    ``fanta_light_can``/``fanta_heavy_can``/``pepsi_light_can``/
-    #    ``pepsi_heavy_can``, and which weight is standing in the workspace at
-    #    each brand IS the question.  ``_bind_can_empty_select`` re-keys them to
-    #    brand names after every reset (see its docstring) so no query can read
-    #    the weight off a name.
-    # 3. ``pre_move`` only opens the gripper, so the EE is not left above any
-    #    can and the EE-relative grasp fallback would return the hand's own
-    #    reset pose — the same failure tension_strap has.  The GT grasp rule is
-    #    in _GT_GRASP_RULES, and the local-z it names is published on the task
-    #    module by the same binding function.
-    # 4. Nothing about the episode budget needs binding here: the task is a
-    #    plain BaseTask, not a force task (absent from FINAL_TASKS) and not a
-    #    MemoryTask, so it sizes its own step_lim (400) and the wall-clock bound
-    #    is the trial's exec_alarm_seconds.
+    # Paired weight-comparison task; empty_can="random" draws per reset, and
+    # _bind_can_empty_select re-keys actor names to brands so weights aren't leaked.
     "can_empty_select": TaskBacking(
         VITAFORGE_ROOT,
         "contact.yml",
         (("empty_can", "random"),),
     ),
-    # Spike (2026-09-25): bulb_tightening is ViTaForge's consolidated successor
-    # to screw_light_bulb, built on the force-task contract in
-    # envs/_force_task_utils.py.  Registered so the server can construct it at
-    # all; whether it can be *driven and scored* through this server's
-    # atom-based API is what the spike measures (see /force_state and
-    # /submit_episode below).
-    #
-    # Its task_parameters block does NOT reach the task through
-    # _apply_task_config (a 4-field whitelist), so init_task binds it
-    # explicitly with ViTaForge's own prepare_force_task_config — which is
-    # also what supplies the derived ``workspace`` key.  No
-    # VITAFORGE_TASK_CONFIG export is needed (see the binding block in
-    # init_task; exporting it instead only gets you as far as
-    # KeyError: 'workspace').
-    # The task NAME must stay "bulb_tightening": FINAL_TASKS keys the
-    # force-task binder off the name (envs/_force_task_utils.py:702), and an
-    # unregistered name would silently skip the binder and run on code
-    # defaults.
-    #
-    # REVERTED 2026-09-27 to the reference profile.  The "seated" profile
-    # (initial_depth_m .020 / seat_top_m .0284, free travel 0.6 mm) was tried and
-    # is FALSIFIED, not merely disappointing.  check_success needs
-    # formal_net_turns >= 1 AND phase_error_m < .002 at the same time, and
-    # expected_advance(yaw) = (yaw/360)*lead (:614) means one full turn demands
-    # 7.69 mm of real axial advance.  A seated bulb cannot advance: the compliant
-    # seat reaches axial_overload (seat_force_N > 180) after ~1.35 mm
-    # (k ~= 132 kN/m, measured 10.97 N at 83 um).  So the two gates are jointly
-    # unsatisfiable at zero free travel.  The 13 mm free travel IS the thread's
-    # own travel -- 13.000/7.6895 = 1.6907 turns = 608.6 deg, which is where
-    # net_turns comes from and why phase_error stays ~0; the expert's 594 deg is
-    # exactly that.  Removing it removed the only phase in which both hold.
-    # The seated profile itself was deleted as dead weight on 2026-11-25; it is
-    # recoverable from ViTaForge's git history (58db5df:
-    # task_config/bulb_tightening_seated.yml) if the record is ever needed --
-    # but do not resurrect it as a serving profile.
-    #
-    # UPDATE 2026-10-10: the profile this points at is no longer the 13 mm one.
-    # seat_top_m went .022 -> .0285 in the task config, so the free travel is
-    # half -- 6.5 mm -- to halve the turns an insertion needs and with them the
-    # release/re-grasp cycles the episode spends its time in.  Nothing above
-    # changes: 0.6 mm is still unsatisfiable and now further outside the window,
-    # since the turn window came down with the travel (1<=turns<=3 became
-    # .5<=turns<=2, in both halves -- ViTaForge/envs/bulb_tightening.py's
-    # check_success and its check_success_detail, and this repo's oracle, whose
-    # seat-arm depth is now 5.5 mm of hand rather than 8).  The 13 mm sentences
-    # above describe the profile as it stood when the seated one was falsified;
-    # the same inequality is what rules the seated one out at either travel.
+    # Force task (in FINAL_TASKS); init_task binds task_parameters via prepare_force_task_config.
     "bulb_tightening": TaskBacking(
         VITAFORGE_ROOT,
         "bulb_tightening.yml",
         (),
     ),
-    # wipe_vase (2026-10-13) is the second ViTaForge force task served here,
-    # registered for the same reason as bulb_tightening and needing the same
-    # three things said about it:
-    #
-    # 1. It is in FINAL_TASKS (envs/_force_task_utils.py:715), so the binder in
-    #    init_task fires on the name alone and supplies the derived
-    #    ``workspace`` key.  Nothing extra to pass here.
-    # 2. wipe_vase.yml's ``task_parameters`` carries ``controller: marker_rgb``
-    #    + a calibration file, which under serving is INERT, not broken: the
-    #    marker-RGB path only runs when the policy sets ``self.reference``, and
-    #    the cap-x oracle never does.  Everything that is scored is a physical
-    #    quantity (contact force, cleaned fraction, sliding distance), so the
-    #    scoring path is unaffected.  Registered rather than stripped so the
-    #    served profile stays byte-identical to the training one.
-    # 3. Its episode budget needs no handling here: the task calls
-    #    configure_final_task(cfg, params, max_policy_seconds=160) from its own
-    #    __init__ (wipe_vase.py:367), unlike the other profiles that the
-    #    binder has to size.
+    # Force task (in FINAL_TASKS); profile kept unmodified to match training config.
     "wipe_vase": TaskBacking(
         VITAFORGE_ROOT,
         "wipe_vase.yml",
         (),
     ),
-    # blind_pick (2026-10-15) is the first ViTaForge task served here that is
-    # NOT a force task: it is a MemoryTask (envs/_memory_task.py), so none of
-    # the force-task machinery below applies -- the name is absent from
-    # FINAL_TASKS, its profile has no ``task_parameters`` block for the binder
-    # to carry, and it sizes its own episode (step_lim = 600).  Three things
-    # still have to be said about it.
-    #
-    # 1. It needs ViTaForge's TacEx fork (which every task now runs on; see
-    #    _prefer_vitforge_tacex).  blind_pick reads ``self.object.vertices`` on
-    #    EVERY control step (blind_pick.py:85) and ``pad.vertex_positions``
-    #    inside ``_pad_contacts`` (:196, called every 12th step).  ViTaForge's
-    #    UipcObject adds the ``vertex_positions`` property, so a task running
-    #    on any other fork dies with an AttributeError deep inside its first
-    #    step -- not at import time.
-    #
-    # 2. memory_timeout_seconds is raised.  Two step hooks latch a failure off
-    #    the same field -- MemoryTask's own ('timeout', _memory_task.py:118)
-    #    and blind_pick's ('search_timeout', blind_pick.py:104) -- each
-    #    comparing ``(step_count - policy_start_step) * cfg.sim.dt`` against
-    #    it.  cfg.sim.dt is 1/120 (_base_task.py:202) with decimation 1, so the
-    #    10.0 the profile ships is 1200 control steps of SIMULATED time, sized
-    #    for a loop this server does not run: ViTaForge's own episode stops at
-    #    step_lim = 600 first, so the clock never fires there.  Serving never
-    #    consults step_lim (_sim_reset only reports it), which leaves 1200
-    #    steps as the real budget -- roughly 15-30 planned motions, measured
-    #    against wipe_vase's 2576-step episode (65 motions).  A touch search is
-    #    made of motions, and an episode that runs out scores 0 however good
-    #    the eventual grasp was: ``failure`` latches for the rest of the
-    #    episode and ``plan_success`` follows it down.  60 s is 7200 steps,
-    #    three times the largest episode measured on this rig.
-    #
-    # 3. The wall-clock side of that budget is the trial's, not the server's,
-    #    and it is deliberately the TIGHTER of the two.  Measured on wipe_vase
-    #    (2026-10-15): 2576 control steps in 985.9 s, 0.38 s of wall per step,
-    #    so 7200 steps would be ~2740 s -- and the config in
-    #    env_configs/univtac/blind_pick/ sets exec_alarm_seconds to 2400, i.e.
-    #    about 6300 steps.  That is right for a ported oracle of a dozen
-    #    motions (low hundreds of seconds): an episode that reaches the wall
-    #    clock has spent 52 of the 60 simulated seconds and is heading for 0
-    #    either way, so nothing is lost by not distinguishing the two endings.
-    #
-    # Served on the uniform contact.yml profile with render_frequency pinned
-    # back to blind_pick.yml's 2.  That value is the ONE served key on which the
-    # two profiles disagree (the other difference, observations.actor, is
-    # popped by MemoryTask itself), and it decides whether the task's own step
-    # loop refreshes the cameras and tactile sensors every other step -- so
-    # dropping it would change sensing cadence mid-motion, which is not what a
-    # profile unification should do.  blind_pick.yml stays in ViTaForge: it is
-    # the profile `collect_data.sh blind_pick blind_pick <seed>` uses.
+    # MemoryTask: raise memory_timeout_seconds to 60 s (7200 steps) and keep render_frequency=2.
     "blind_pick": TaskBacking(
         VITAFORGE_ROOT,
         "contact.yml",
         (("memory_timeout_seconds", 60.0), ("render_frequency", 2)),
     ),
-    # blind_pick_balls (2026-10-22) is the touch-only multi-material ball
-    # retrieval task synced from OpenTacBench `tactile-memory-tasks` @3266266.
-    # It is the one entry here that is NOT a ViTaForge task at all: it is a
-    # standalone Gymnasium environment (ViTaForge/env/tasks/blind_pick_balls.py)
-    # with its own PhysX/UIPC world, its own differential-IK controller and its
-    # own scorer.  init_task therefore branches on the name before it touches
-    # TaskCfg, and capx/serving/univtac_ball_adapter.py supplies the
-    # RobotManager/TactileManager/ActorManager surface every endpoint reads.
-    # Three things worth having written down:
-    #
-    # 1. For the same reason as blind_pick above, this one cannot run on any
-    #    fork but ViTaForge's: it calls ``marker_motion_simulator``,
-    #    ``get_surface_vertices_world`` and ``UipcObject._vertex_count``.
-    # 2. It is NOT in FINAL_TASKS and its profile is a TaskCfg fragment, not a
-    #    training config — the force-task binder must not run on it.  The
-    #    init_task branch returns before that code.
-    # 3. Nothing about the episode budget is configured here.  The task sizes
-    #    its own: ``failure='timeout'`` once step_count*physics_dt exceeds
-    #    episode_seconds (240 s = 28800 physics steps at 120 Hz), which the
-    #    adapter republishes as ``cfg.step_lim`` for /reset to report.
+    # Standalone Gymnasium env (not BaseTask); init_task delegates to univtac_ball_adapter.
     "blind_pick_balls": TaskBacking(
         VITAFORGE_ROOT,
         "blind_pick_balls.yml",
         (),
     ),
-    # tension_strap (2026-10-31) is the third ViTaForge force task served here
-    # and the first whose verdict is a continuous physical quantity rather than
-    # a geometric end state.  Four things worth having written down:
-    #
-    # 1. It is in FINAL_TASKS (envs/_force_task_utils.py:715), so the binder in
-    #    init_task fires on the name alone and supplies ``workspace``.  Its
-    #    profile carries a ``task_parameters`` block, which is what puts
-    #    ViTaForge's TacEx fork ahead of the environment's editable install.
-    #
-    # 2. ``controller: marker_rgb`` + ``calibration`` in the profile are INERT
-    #    under serving, the same way wipe_vase's are: that path only runs when
-    #    the expert ``_perform_strap_episode`` sets ``self.reference``, and the
-    #    cap-x policy never calls it.  The profile is registered unmodified
-    #    rather than stripped so the served task stays byte-identical to the
-    #    training one -- and because ``create_actors`` validates the frozen
-    #    calibration's physical contract against these very parameters, so
-    #    editing either side would raise at construction.
-    #
-    # 3. One process serves ONE physics seed, and the seed is drawn before UIPC
-    #    initialises: ``_reset_actors`` raises unless ``cfg.seed`` equals
-    #    ``params['physics_seed']``.  That is prepare_force_task_config's seed
-    #    argument, i.e. the server's --seed.  Same wall as bulb_tightening.
-    #
-    # 4. The verdict is ``check_success()`` = the two-stage acceptance in
-    #    StrapLifecycle: 12 N then 18 N, each held inside +-0.5 N for 3 s of
-    #    SIMULATED time, 60 s total.  Nothing has to be "submitted" -- the task
-    #    does not have a submission ritual (see /force_state's
-    #    ``submission_requested``, which stays False here).
+    # Force task (in FINAL_TASKS); one process serves one physics seed (drawn before UIPC init).
     "tension_strap": TaskBacking(
         VITAFORGE_ROOT,
         "tension_strap.yml",
         (),
     ),
-    # arm_shadow_piano (2026-11-06) is a standalone Gymnasium environment, not
-    # a BaseTask: ``env/tasks/arm_shadow_piano.py`` owns its PhysX world, its
-    # own differential IK and its own scorer, and has none of the manager
-    # objects the endpoints read.  It is branched out in init_task the same
-    # way blind_pick_balls is, and capx/serving/univtac_piano_adapter.py
-    # supplies the missing surface.  Three things worth writing down:
-    #
-    # 1. It is NOT a force task and NOT in FINAL_TASKS, so the force-task
-    #    binder must not run on it (the init_task branch returns first).
-    # 2. It carries the unscaled GelSight Mini on the index finger and the
-    #    GelSight/UIPC backend (env/tasks/_index_tactile.py) owns the gel-key
-    #    contact and the key mechanics.  Those modules import ViTaForge's TacEx
-    #    fork (tacex / tacex_assets / tacex_uipc) at module level, so the fork
-    #    must be on sys.path before ``import env.tasks.arm_shadow_piano`` binds
-    #    — which it is, because every task now stages that fork.  The tactile
-    #    workspace is a UIPC scene dump; the builder puts it under the server's
-    #    temp root, keyed by seed.
-    #    The gel supports white keys only (see the TASK_BACKING note and
-    #    capx/serving/piano_spec.py), so the drawn sequence is white-key only.
-    # 3. One process serves one seed.  The note sequence is drawn from the
-    #    seed here, before the task is built, and written into its TaskCfg;
-    #    the client draws the same sequence from the same number with
-    #    capx/serving/piano_spec.py.  A server started on another seed would
-    #    score notes the prompt never mentioned.
+    # Standalone Gymnasium env; init_task delegates to univtac_piano_adapter (one process per seed).
     "arm_shadow_piano": TaskBacking(
         VITAFORGE_ROOT,
         "arm_shadow_piano.yml",
