@@ -3,7 +3,7 @@
 
 # CaP-X
 
-> **说明**：本仓库基于 [capgym/cap-x](https://github.com/capgym/cap-x) 改进，新增 **UniVTAC 触觉评测集**与**触觉 API**（`get_tactile_data` / `detect_slip` / `rotate_gripper` 等），面向接触密集型的机器人操作任务评测。使用方法见 [docs/running_univtac_eval.md](docs/running_univtac_eval.md)。
+> **说明**：本仓库基于 [capgym/cap-x](https://github.com/capgym/cap-x) 改进，新增 **ViTaForge 触觉评测集**（18 个接触密集型任务）、**触觉 API**（`get_tactile_data` / `detect_slip` / `move_reflexive` / `rotate_gripper` 等）、**分层触觉反射环**与**触觉技能库**（`capx/tactile_skills/`，`sense` / `act` / `place` 三族及消融驱动）。使用方法见 [docs/running_univtac_eval.md](docs/running_univtac_eval.md)。
 
 ### A Framework for Benchmarking and Improving Coding Agents for Robot Manipulation
 
@@ -110,17 +110,20 @@ uv sync --extra curobo           # cuRobo GPU-accelerated IK & motion planning (
 
 ## UniVTAC Tactile Evaluation
 
-本仓库新增了基于 [UniVTAC](https://github.com/univtac/UniVTAC) 的触觉操控评测（8 个接触密集型任务）与触觉 API。
+本仓库新增了基于 ViTaForge 的触觉操控评测（`env_configs/univtac/` 下共 18 个接触密集型任务）、触觉 API、分层触觉反射架构与触觉技能库（`capx/tactile_skills/`）。
 
-**依赖**：需单独克隆 UniVTAC 到本仓库的**同级目录**（`cap-x/../UniVTAC`），或用 `UNIVTAC_ROOT` 环境变量指定位置；评测需在 UniVTAC 的 conda 环境（含 Isaac Sim）中运行。
+**依赖**：任务代码全部来自 ViTaForge，需把它克隆到本仓库的**同级目录**（`cap-x/../ViTaForge`），或用 `VITAFORGE_ROOT` 环境变量指定位置；评测需在 UniVTAC 的 conda 环境（含 Isaac Sim）中运行。
 
 ```bash
 cd <cap-x 的父目录>
-git clone https://github.com/univtac/UniVTAC.git
+git clone --branch tactile-memory-tasks https://github.com/Apiecehann/OpenTacBench.git ViTaForge
 ```
 
-完整启动与评测方法见 [docs/running_univtac_eval.md](docs/running_univtac_eval.md)。
-交互式 coding agent 直接操作仿真（复用触觉 API、`univtac_skill/` 手册）见 [docs/univtac_agent.md](docs/univtac_agent.md)。
+- 完整启动与评测方法：[docs/running_univtac_eval.md](docs/running_univtac_eval.md)
+- 触觉 API 参考手册：[docs/univtac_api_reference.md](docs/univtac_api_reference.md)
+- 交互式 coding agent 直接操作仿真（复用触觉 API、`univtac_skill/` 手册）：[docs/univtac_agent.md](docs/univtac_agent.md)
+- 分层触觉反射架构与触觉技能库：[docs/univtac_tactile_reflex_architecture.md](docs/univtac_tactile_reflex_architecture.md)、[docs/univtac_tactile_skill_library.md](docs/univtac_tactile_skill_library.md)
+- 触觉技能族消融驱动：[scripts/run_skill_ablation.sh](scripts/run_skill_ablation.sh)
 
 ## Quick Start
 
@@ -206,6 +209,11 @@ uv run --no-sync --active capx/envs/launch.py \
 | [Adding Environments](docs/adding-environments.md) | Creating simulators, task environments, YAML configs |
 | [Adding APIs](docs/adding-apis.md) | Implementing and registering new robot control APIs |
 | [UniVTAC Tactile Eval](docs/running_univtac_eval.md) | UniVTAC 触觉评测集、触觉 API、server 启动与评测运行 |
+| [UniVTAC API Reference](docs/univtac_api_reference.md) | UniVTAC 触觉与运动 API 完整接口契约与事件词汇表 |
+| [UniVTAC Interactive Agent](docs/univtac_agent.md) | 交互式 coding agent 直接驱动 UniVTAC 仿真的操作指南 |
+| [Tactile Reflex Architecture](docs/univtac_tactile_reflex_architecture.md) | 快速触觉反射环与慢速 LLM 决策环的分层控制架构 |
+| [Tactile Skill Library](docs/univtac_tactile_skill_library.md) | 触觉技能库设计理念、边界划分与按任务路由机制 |
+| [Tactile Skill Inventory](docs/univtac_tactile_skill_inventory.md) | 触觉技能盘点与维护记录 |
 | [Configuration](docs/configuration.md) | YAML format, CLI flags, LLM provider setup |
 | [LIBERO-PRO Tasks](docs/libero-tasks.md) | Setup, running any of 130+ LIBERO tasks, suite reference |
 | [BEHAVIOR Tasks](docs/behavior-tasks.md) | Setup, R1Pro tasks, expected baselines, environment variables |

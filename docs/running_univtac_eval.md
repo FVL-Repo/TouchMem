@@ -1,6 +1,6 @@
 # UniVTAC Eval
 
-LLM 代码生成评测，基于 UniVTAC 触觉操控 benchmark（8 个接触密集型任务）。
+LLM 代码生成评测，基于 ViTaForge 触觉操控 benchmark（`env_configs/univtac/` 下共 18 个接触密集型任务）。
 
 ## 架构
 
@@ -18,13 +18,9 @@ UniVTAC Server 是一个自包含的单体服务（仿真 + 感知 + IK + 触觉
 
 ### 0. 前置依赖
 
-1. 将 [UniVTAC](https://github.com/univtac/UniVTAC) 克隆到本仓库的**同级目录**（即 `cap-x/../UniVTAC`）：
-   ```bash
-   cd <cap-x 的父目录>
-   git clone https://github.com/univtac/UniVTAC.git
-   ```
-2. 若 UniVTAC 不在同级目录，用环境变量 `UNIVTAC_ROOT` 指向其根目录。
-3. 需在 UniVTAC 的 conda 环境（名 `UniVTAC`，含 Isaac Sim）中运行。
+1. 任务全部来自 ViTaForge 仓库，克隆到本仓库的**同级目录**（即 `cap-x/../ViTaForge`）。
+2. 若 ViTaForge 不在同级目录，用环境变量 `VITAFORGE_ROOT` 指向其根目录。
+3. 需在 UniVTAC 的 conda 环境（名 `UniVTAC`，含 Isaac Sim）中运行；TacEx 由服务器自己把 ViTaForge 的 fork 前置到 sys.path，不依赖环境里的 editable 安装指向哪个仓库。
 
 ### 1. UniVTAC Server（必须先启动）
 
@@ -34,7 +30,7 @@ cd <cap-x 仓库根目录>
 bash scripts/launch_univtac_server.sh <task> 8120 0
 ```
 
-任务名：`insert_hole` `insert_tube` `insert_hdmi` `lift_bottle` `lift_can` `pull_out_key` `put_bottle_in_shelf` `grasp_classify`
+任务名：`arm_shadow_piano` `blind_pick` `blind_pick_balls` `bulb_tightening` `can_empty_select` `grasp_classify` `hardness_classify` `insert_hdmi` `insert_hole` `insert_tube` `lift_bottle` `lift_can` `pull_out_key` `put_bottle_in_shelf` `tactile_memory_match` `tension_strap` `weight_classify` `wipe_vase`
 
 ### 2. OpenRouter Server（如需要）
 

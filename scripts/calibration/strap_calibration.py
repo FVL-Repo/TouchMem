@@ -12,7 +12,7 @@ The server must already be running on the seed under test: one process serves
 one physics seed, and the strap's stiffness is drawn before the task is built.
 
 Usage:
-    .venv/bin/python scripts/strap_calibration.py --seed 0
+    .venv/bin/python scripts/calibration/strap_calibration.py --seed 0
 """
 from __future__ import annotations
 

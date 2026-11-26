@@ -1,8 +1,9 @@
 """
-UniVTAC API Server for CaP-X.
+Tactile manipulation API server for CaP-X.
 
-Exposes tactile-enabled robot manipulation tasks as HTTP endpoints.
-Must be run from the UniVTAC conda environment (requires Isaac Sim).
+Exposes tactile-enabled robot manipulation tasks as HTTP endpoints.  Every
+task is served out of the ViTaForge checkout (see ``VITAFORGE_ROOT``).  Must
+be run from the UniVTAC conda environment, which carries Isaac Sim.
 
 Usage (from UniVTAC conda env)::
 
@@ -70,7 +71,7 @@ logger = logging.getLogger("univtac_server")
 # chatty subtree back down; the server reports its own errors/warnings.
 logging.getLogger("PIL").setLevel(logging.WARNING)
 
-# UniVTAC's envs/_base_task.py prints a per-step progress line with
+# The tasks' envs/_base_task.py prints a per-step progress line with
 # end="\r" (~3 Hz while an action runs).  Piped to a log file or mixed
 # with logging output the carriage return is not honored, so every step
 # becomes its own line and collides with other output.  Nothing else in
@@ -93,11 +94,10 @@ builtins.print = _print
 # cap-x repo root — this file lives at <repo>/capx/serving/launch_univtac_server.py
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# UniVTAC is cloned as a sibling of cap-x by default; override with UNIVTAC_ROOT.
-UNIVTAC_ROOT = Path(os.environ.get("UNIVTAC_ROOT", str(_REPO_ROOT.parent / "UniVTAC")))
-# ViTaForge is a fork/superset of UniVTAC with the same ``envs/`` +
-# ``task_config/`` layout, so its tasks are served by this same module — they
-# just need a different backing root on sys.path (see TASK_BACKING below).
+# Every served task comes from ViTaForge (a fork/superset of UniVTAC with the
+# same ``envs/`` + ``task_config/`` layout).  It is cloned as a sibling of
+# cap-x by default; override with VITAFORGE_ROOT.  The root is put on sys.path
+# per process by ``_activate_backing_root`` rather than by PYTHONPATH.
 VITAFORGE_ROOT = Path(os.environ.get("VITAFORGE_ROOT", str(_REPO_ROOT.parent / "ViTaForge")))
 
 # One line per tactile reading (marker displacement + depth + ground-truth
@@ -114,7 +114,6 @@ AVAILABLE_TASKS = [
     "pull_out_key",
     "put_bottle_in_shelf",
     "grasp_classify",
-    "tactile_transfer_rearrange_clean",
     "tactile_memory_match",
     "weight_classify",
     "hardness_classify",
@@ -140,28 +139,28 @@ class TaskBacking:
             file alone would leave the task in a degenerate state (e.g.
             weight_classify defaults to one weight label, which would make
             every trial identical).
-        vitforge_tacex: stage ViTaForge's own TacEx fork ahead of the
-            environment's editable install for this task (see
-            ``_prefer_vitforge_tacex``).  Set where the task's code reaches
-            for the fork-only ``vertex_positions`` property.  The two
-            classification profiles came before the gate and stay on the
-            environment's fork, where their thresholds were measured.
     """
 
     root: Path
     config_file: str
     cfg_overrides: tuple[tuple[str, Any], ...] = ()
-    vitforge_tacex: bool = False
 
 
-DEFAULT_BACKING = TaskBacking(UNIVTAC_ROOT, "contact.yml")
-# Tasks served out of ViTaForge instead of UniVTAC.  The root is a property of
-# the task, not of the invocation, so it lives here rather than in a CLI flag —
-# an unsupported task/root combination is then unrepresentable.
+# Every served task is ViTaForge code.  The root is a property of all tasks,
+# not of the invocation, so it lives here rather than in a CLI flag; the
+# per-task table below records only the config file and the overrides that
+# profile needs.
+DEFAULT_BACKING = TaskBacking(VITAFORGE_ROOT, "contact.yml")
 TASK_BACKING: dict[str, TaskBacking] = {
+    # The three plain (non-force) classification tasks read their profile
+    # through _apply_task_config's four-key whitelist, and gelsight.yml agrees
+    # with contact.yml on every one of them (decimation 1, render_frequency 0,
+    # the same observations, random_texture false).  Its other keys are
+    # collection-only and never reach a served task, so serving them the
+    # uniform profile changes nothing -- verified by diffing the four keys.
     "weight_classify": TaskBacking(
         VITAFORGE_ROOT,
-        "gelsight.yml",
+        "contact.yml",
         (("weight_label", "random"),),
     ),
     # hardness_classify defaults to hardness_label="random" already, but state
@@ -169,14 +168,14 @@ TASK_BACKING: dict[str, TaskBacking] = {
     # label would make every trial identical and the eval meaningless.
     "hardness_classify": TaskBacking(
         VITAFORGE_ROOT,
-        "gelsight.yml",
+        "contact.yml",
         (("hardness_label", "random"),),
     ),
-    # can_empty_select (2026-11-14) is the third gelsight-profile classification
-    # task and the first with a paired comparison: two cans stand in the
-    # workspace, one brand's can is the light (empty) one and the other brand's
-    # is heavy, and the episode scores whether the empty one ends up in the
-    # basket.  Four things worth having written down:
+    # can_empty_select (2026-11-14) is the third classification task served on
+    # the uniform profile and the first with a paired comparison: two cans stand
+    # in the workspace, one brand's can is the light (empty) one and the other
+    # brand's is heavy, and the episode scores whether the empty one ends up in
+    # the basket.  Four things worth having written down:
     #
     # 1. ``empty_can`` is pinned to "random" here for the reason weight_classify
     #    pins its label: the profile would otherwise hand every trial the same
@@ -201,7 +200,7 @@ TASK_BACKING: dict[str, TaskBacking] = {
     #    is the trial's exec_alarm_seconds.
     "can_empty_select": TaskBacking(
         VITAFORGE_ROOT,
-        "gelsight.yml",
+        "contact.yml",
         (("empty_can", "random"),),
     ),
     # Spike (2026-09-25): bulb_tightening is ViTaForge's consolidated successor
@@ -223,7 +222,7 @@ TASK_BACKING: dict[str, TaskBacking] = {
     # unregistered name would silently skip the binder and run on code
     # defaults.
     #
-    # REVERTED 2026-09-27 to the reference profile.  bulb_tightening_seated.yml
+    # REVERTED 2026-09-27 to the reference profile.  The "seated" profile
     # (initial_depth_m .020 / seat_top_m .0284, free travel 0.6 mm) was tried and
     # is FALSIFIED, not merely disappointing.  check_success needs
     # formal_net_turns >= 1 AND phase_error_m < .002 at the same time, and
@@ -235,8 +234,10 @@ TASK_BACKING: dict[str, TaskBacking] = {
     # own travel -- 13.000/7.6895 = 1.6907 turns = 608.6 deg, which is where
     # net_turns comes from and why phase_error stays ~0; the expert's 594 deg is
     # exactly that.  Removing it removed the only phase in which both hold.
-    # The seated profile file is kept for its evidence value and marked
-    # FALSIFIED in its own header -- do not repoint this at it.
+    # The seated profile itself was deleted as dead weight on 2026-11-25; it is
+    # recoverable from ViTaForge's git history (58db5df:
+    # task_config/bulb_tightening_seated.yml) if the record is ever needed --
+    # but do not resurrect it as a serving profile.
     #
     # UPDATE 2026-10-10: the profile this points at is no longer the 13 mm one.
     # seat_top_m went .022 -> .0285 in the task config, so the free travel is
@@ -284,14 +285,13 @@ TASK_BACKING: dict[str, TaskBacking] = {
     # to carry, and it sizes its own episode (step_lim = 600).  Three things
     # still have to be said about it.
     #
-    # 1. vitforge_tacex=True.  blind_pick reads ``self.object.vertices`` on
+    # 1. It needs ViTaForge's TacEx fork (which every task now runs on; see
+    #    _prefer_vitforge_tacex).  blind_pick reads ``self.object.vertices`` on
     #    EVERY control step (blind_pick.py:85) and ``pad.vertex_positions``
     #    inside ``_pad_contacts`` (:196, called every 12th step).  ViTaForge's
-    #    UipcObject adds the ``vertex_positions`` property and UniVTAC's does
-    #    not, so without this the task dies with an AttributeError deep inside
-    #    its first step -- not at import time.  The config-keyed gate in
-    #    init_task cannot see it: blind_pick.yml has no ``task_parameters``
-    #    block, which is exactly the marker that gate keys on.
+    #    UipcObject adds the ``vertex_positions`` property, so a task running
+    #    on any other fork dies with an AttributeError deep inside its first
+    #    step -- not at import time.
     #
     # 2. memory_timeout_seconds is raised.  Two step hooks latch a failure off
     #    the same field -- MemoryTask's own ('timeout', _memory_task.py:118)
@@ -318,11 +318,19 @@ TASK_BACKING: dict[str, TaskBacking] = {
     #    motions (low hundreds of seconds): an episode that reaches the wall
     #    clock has spent 52 of the 60 simulated seconds and is heading for 0
     #    either way, so nothing is lost by not distinguishing the two endings.
+    #
+    # Served on the uniform contact.yml profile with render_frequency pinned
+    # back to blind_pick.yml's 2.  That value is the ONE served key on which the
+    # two profiles disagree (the other difference, observations.actor, is
+    # popped by MemoryTask itself), and it decides whether the task's own step
+    # loop refreshes the cameras and tactile sensors every other step -- so
+    # dropping it would change sensing cadence mid-motion, which is not what a
+    # profile unification should do.  blind_pick.yml stays in ViTaForge: it is
+    # the profile `collect_data.sh blind_pick blind_pick <seed>` uses.
     "blind_pick": TaskBacking(
         VITAFORGE_ROOT,
-        "blind_pick.yml",
-        (("memory_timeout_seconds", 60.0),),
-        vitforge_tacex=True,
+        "contact.yml",
+        (("memory_timeout_seconds", 60.0), ("render_frequency", 2)),
     ),
     # blind_pick_balls (2026-10-22) is the touch-only multi-material ball
     # retrieval task synced from OpenTacBench `tactile-memory-tasks` @3266266.
@@ -334,12 +342,9 @@ TASK_BACKING: dict[str, TaskBacking] = {
     # RobotManager/TactileManager/ActorManager surface every endpoint reads.
     # Three things worth having written down:
     #
-    # 1. vitforge_tacex=True, for the same reason as blind_pick above: the task
-    #    is written against ViTaForge's TacEx/UIPC fork (it calls
-    #    ``marker_motion_simulator``, ``get_surface_vertices_world`` and
-    #    ``UipcObject._vertex_count``), and the fork must be on sys.path before
-    #    ``import envs.*`` binds.  The config-keyed gate cannot see this one
-    #    either: blind_pick_balls.yml has no task_parameters block.
+    # 1. For the same reason as blind_pick above, this one cannot run on any
+    #    fork but ViTaForge's: it calls ``marker_motion_simulator``,
+    #    ``get_surface_vertices_world`` and ``UipcObject._vertex_count``.
     # 2. It is NOT in FINAL_TASKS and its profile is a TaskCfg fragment, not a
     #    training config — the force-task binder must not run on it.  The
     #    init_task branch returns before that code.
@@ -351,7 +356,6 @@ TASK_BACKING: dict[str, TaskBacking] = {
         VITAFORGE_ROOT,
         "blind_pick_balls.yml",
         (),
-        vitforge_tacex=True,
     ),
     # tension_strap (2026-10-31) is the third ViTaForge force task served here
     # and the first whose verdict is a continuous physical quantity rather than
@@ -400,8 +404,9 @@ TASK_BACKING: dict[str, TaskBacking] = {
     #    contact and the key mechanics.  Those modules import ViTaForge's TacEx
     #    fork (tacex / tacex_assets / tacex_uipc) at module level, so the fork
     #    must be on sys.path before ``import env.tasks.arm_shadow_piano`` binds
-    #    — hence vitforge_tacex=True.  The tactile workspace is a UIPC scene
-    #    dump; the builder puts it under the server's temp root, keyed by seed.
+    #    — which it is, because every task now stages that fork.  The tactile
+    #    workspace is a UIPC scene dump; the builder puts it under the server's
+    #    temp root, keyed by seed.
     #    The gel supports white keys only (see the TASK_BACKING note and
     #    capx/serving/piano_spec.py), so the drawn sequence is white-key only.
     # 3. One process serves one seed.  The note sequence is drawn from the
@@ -413,13 +418,30 @@ TASK_BACKING: dict[str, TaskBacking] = {
         VITAFORGE_ROOT,
         "arm_shadow_piano.yml",
         (),
-        vitforge_tacex=True,
+    ),
+    # grasp_classify (2026-11-25) is the one ViTaForge task whose profile
+    # default is the *expert collection* behaviour: pre_move closes the gripper
+    # and lifts the card 5 cm, so a served episode would start with the answer
+    # already in hand and the policy would have nothing to grasp or feel.
+    # auto_grasp_pre_move=False restores the open-hand start.  The depth
+    # threshold is pinned to the value this task was always evaluated with:
+    # ViTaForge leaves it None and BaseTask fills in the robot's own default,
+    # and the expert pre_move closes on an explicit position instead, so the
+    # shipped profile says nothing about which threshold serving should use.
+    "grasp_classify": TaskBacking(
+        VITAFORGE_ROOT,
+        "contact.yml",
+        (
+            ("auto_grasp_pre_move", False),
+            ("use_adaptive_grasp", True),
+            ("adaptive_grasp_depth_threshold", 20.0),
+        ),
     ),
 }
 
 
 def _backing_for(task_name: str) -> TaskBacking:
-    """Return the backing root/config for a task (UniVTAC unless registered)."""
+    """Return the backing config for a task (the default profile if unlisted)."""
     return TASK_BACKING.get(task_name, DEFAULT_BACKING)
 
 
@@ -3504,25 +3526,25 @@ def list_tasks():
 def _activate_backing_root(root: Path) -> None:
     """Make ``root`` the first place ``import envs.*`` resolves from.
 
-    UniVTAC and ViTaForge each ship a top-level ``envs/`` with no
-    ``__init__.py``, so both are PEP 420 namespace *portions* of the same
-    ``envs`` package whenever both roots are on sys.path.  ``import
-    envs.weight_classify`` then succeeds, but its ``from ._base_task import *``
-    silently binds UniVTAC's ``_base_task`` instead — yielding a chimera with
+    The task modules live in ViTaForge's top-level ``envs/``, which has no
+    ``__init__.py``: it is a PEP 420 namespace package.  Any other root with an
+    ``envs/`` on sys.path becomes a second *portion* of the same package, so
+    ``import envs.weight_classify`` can succeed while its ``from ._base_task
+    import *`` silently binds the other copy's ``_base_task`` — a chimera with
     the wrong ``ASSETS_ROOT`` that only fails much later, deep inside
     ``add_from_usd_file``, looking like a missing asset.  Import *order*
     (sys.path position) is what decides, so pin the wanted root at the front
-    and drop the cached modules that were resolved against the old one.
+    and drop the cached modules.
 
     The root is left on sys.path permanently: ``_sim_move`` imports
     ``envs.utils.atom`` lazily on first use, long after this returns, and a
-    scoped try/finally would let that import fall back to UniVTAC.
+    scoped try/finally would let that import resolve somewhere else.
     """
     import importlib
 
-    roots = {UNIVTAC_ROOT.resolve(), VITAFORGE_ROOT.resolve()}
-    sys.path[:] = [p for p in sys.path if Path(p).resolve() not in roots]
-    sys.path.insert(0, str(root.resolve()))
+    resolved = root.resolve()
+    sys.path[:] = [p for p in sys.path if Path(p).resolve() != resolved]
+    sys.path.insert(0, str(resolved))
 
     for name in [m for m in sys.modules if m == "envs" or m.startswith("envs.")]:
         del sys.modules[name]
@@ -3533,40 +3555,32 @@ def _activate_backing_root(root: Path) -> None:
 
 
 # The four packages ViTaForge forks under third_party/TacEx/source.  ``uipc``
-# itself is NOT among them: it is the PyPI ``pyuipc`` wheel, shared by both
-# repos, so only the Python side differs.
+# itself is NOT among them: it is the PyPI ``pyuipc`` wheel, shared by the
+# repositories, so only the Python side differs.
 _TACEX_PACKAGES = ("tacex", "tacex_assets", "tacex_tasks", "tacex_uipc")
 
 
 def _prefer_vitforge_tacex(root: Path) -> None:
     """Run ViTaForge's ``envs/`` against ViTaForge's TacEx fork.
 
-    ViTaForge ships its own TacEx and its install docs are explicit that the
-    public one must not be used — "some internal APIs have been adapted for
-    ViTaForge's tactile sensor pipeline" (docs/Installation.md).  Both repos
-    install *editable* into the same conda env under the same four package
-    names, so the mapping can only ever point at one of them; here it points at
-    UniVTAC's.  ViTaForge's ``envs/`` would therefore run on UniVTAC's TacEx —
-    the same kind of chimera ``_activate_backing_root`` already guards against,
+    Applied to every task.  ViTaForge ships its own TacEx and its install docs
+    are explicit that the public one must not be used — "some internal APIs
+    have been adapted for ViTaForge's tactile sensor pipeline"
+    (docs/Installation.md).  The conda env's *editable* install points at
+    whichever fork was installed last, which is not necessarily this one, so
+    without staging the fork here ViTaForge's ``envs/`` would run on another
+    fork — the same kind of chimera ``_activate_backing_root`` guards against,
     one level deeper.
 
-    It stays invisible until a force task measures anything: the missing piece
-    is the ``vertex_positions`` property that ViTaForge's ``UipcObject`` adds
-    and UniVTAC's lacks, which ``envs/utils/actor.Actor`` inherits and
-    ``bulb_tightening._measure`` calls.  The symptom is an AttributeError deep
-    inside ``_measure``, not an import error.
+    The mismatch is invisible until a task reads a fork-only API: the
+    ``vertex_positions`` property that ViTaForge's ``UipcObject`` adds, which
+    ``envs/utils/actor.Actor`` inherits and ``bulb_tightening._measure`` calls.
+    The symptom is an AttributeError deep inside ``_measure``, not an import
+    error.
 
     An editable install is a finder *appended* to ``sys.meta_path``, i.e. it
     runs behind ``PathFinder``, so a ``sys.path`` entry takes precedence without
-    reinstalling anything — which matters because one environment has to serve
-    both repos' tasks.
-
-    Scoped by the caller: to the force-task profiles, which have never been
-    runnable under this server, and to the backings that ask for it by name —
-    so this stays purely additive.  Tasks that already run keep their measured
-    behaviour until that is decided separately, which is why the two
-    classification profiles (gelsight.yml, no ``task_parameters`` block) are
-    left on the environment's fork even though they, too, are ViTaForge code.
+    reinstalling anything.
     """
     import importlib
 
@@ -3627,9 +3641,9 @@ def _apply_task_config(env_cfg: Any, task_config: dict) -> None:
       nonzero value leaks orphaned subprocesses; the server captures its own
       frames instead (see ``_record_frame``).  ViTaForge's configs and cfg
       defaults both say 2, so letting the YAML win would reintroduce the leak.
-    * ``skip_pre_move`` / ``save_pre_move`` (ViTaForge's gelsight.yml) — the
-      former would skip the pre_move hook that positions the arm, the latter
-      just pickles every episode to disk.
+    * ``skip_pre_move`` / ``save_pre_move`` (carried by e.g. ViTaForge's
+      gelsight.yml) — the former would skip the pre_move hook that positions
+      the arm, the latter just pickles every episode to disk.
     """
     env_cfg.decimation = task_config.get("decimation", env_cfg.decimation)
     env_cfg.render_frequency = task_config.get("render_frequency", 0)
@@ -3830,15 +3844,9 @@ def init_task(task_name: str, device: str, sensor_type: str = "gsmini",
         task_config = yaml.safe_load(f)
 
     # Must happen before ``import envs.*`` — once envs.utils.actor is bound, its
-    # UipcObject base class is fixed for the life of the process.  Two ways in:
-    # a backing that asks for the fork (blind_pick, whose first step reads
-    # ``object.vertices`` — see the TASK_BACKING entry), or the profile marker
-    # the force tasks carry.  Keyed on the config rather than the task name, so
-    # that the second test is a property of the profile: a ``task_parameters``
-    # block is what marks a force-task config, and ViTaForge's other profiles
-    # (gelsight.yml) do not have one.
-    if backing.vitforge_tacex or "task_parameters" in task_config:
-        _prefer_vitforge_tacex(backing.root)
+    # UipcObject base class is fixed for the life of the process.  Every task
+    # is ViTaForge code now, so every task runs on ViTaForge's fork.
+    _prefer_vitforge_tacex(backing.root)
 
     # blind_pick_balls is not a BaseTask: every step from here down -- the
     # TaskCfg() build, _apply_task_config's field whitelist, mode="collect",
@@ -3896,7 +3904,7 @@ def init_task(task_name: str, device: str, sensor_type: str = "gsmini",
     # case the task runs on code defaults instead of the shipped profile.
     try:
         from envs._force_task_utils import FINAL_TASKS, prepare_force_task_config
-    except ImportError:  # UniVTAC-backed task: no force-task contract
+    except ImportError:  # task without the force-task contract
         pass
     else:
         if task_name in FINAL_TASKS:

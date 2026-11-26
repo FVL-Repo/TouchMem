@@ -4,7 +4,7 @@ name: descent-until-contact
 family: act
 summary: Descend in small steps and stop when a pad leaves the far plane, not at a fixed depth.
 task_types: [classify, insert, screw, wipe]
-tasks: [lift_bottle, lift_can, pull_out_key, put_bottle_in_shelf, tactile_transfer_rearrange_clean]
+tasks: [lift_bottle, lift_can, pull_out_key, put_bottle_in_shelf]
 channels: [depth, coincidence]
 objects: any
 evidence: The motion calls return the same tactile fields a read does, so a stepped descent needs no separate read per step.

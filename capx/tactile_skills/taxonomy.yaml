@@ -126,7 +126,6 @@ task_types:
     - lift_can
     - pull_out_key
     - put_bottle_in_shelf
-    - tactile_transfer_rearrange_clean
   screw:
     # Tactile is the only judge: direction, lead, seating.
     - bulb_tightening
