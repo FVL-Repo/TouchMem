@@ -56,7 +56,7 @@ cap-x/
 ### 1. Install `cap-x` (TouchMem)
 
 ```bash
-git clone --recurse-submodules <this-repo-url> cap-x
+git clone --recurse-submodules https://github.com/FVL-Repo/TouchMem.git cap-x
 cd cap-x
 
 # Install uv if not present
