@@ -50,7 +50,7 @@ class LaunchArgs:
     """URL of the vLLM server's chat completions endpoint."""
 
     api_port: int | None = None
-    """Port the task's UniVTAC API server binds, overriding the config's
+    """Port the task's OpenViTac API server binds, overriding the config's
     api_servers entry.  Lets several runs share a host on different GPUs."""
 
     model: str = "google/gemini-3.1-pro-preview"

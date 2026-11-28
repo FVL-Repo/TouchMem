@@ -38,7 +38,7 @@ fi
 
 # The task client reads this at import time; without it the trial would talk to
 # whatever owns the config's port instead of this process's server.
-export UNIVTAC_SERVER_URL="http://127.0.0.1:${PORT}"
+export OPENVITAC_SERVER_URL="http://127.0.0.1:${PORT}"
 # Isaac Sim only sees cuda:0, so the server launcher hides the other GPUs
 # rather than selecting one; the runner-spawned server inherits this too.
 export CUDA_VISIBLE_DEVICES="$GPU"
@@ -48,10 +48,10 @@ source scripts/_server_lifecycle.sh
 
 # task -> config
 declare -A CONFIG=(
-    [tactile_memory_match]="env_configs/univtac/tactile_memory_match/univtac_tactile_memory_match.yaml"
-    [bulb_tightening]="env_configs/univtac/bulb_tightening/univtac_bulb_tightening.yaml"
-    [blind_pick_balls]="env_configs/univtac/blind_pick_balls/univtac_blind_pick_balls.yaml"
-    [tension_strap]="env_configs/univtac/tension_strap/univtac_tension_strap.yaml"
+    [tactile_memory_match]="env_configs/openvitac/tactile_memory_match/openvitac_tactile_memory_match.yaml"
+    [bulb_tightening]="env_configs/openvitac/bulb_tightening/openvitac_bulb_tightening.yaml"
+    [blind_pick_balls]="env_configs/openvitac/blind_pick_balls/openvitac_blind_pick_balls.yaml"
+    [tension_strap]="env_configs/openvitac/tension_strap/openvitac_tension_strap.yaml"
 )
 # task -> arms that have a non-zero dose on it
 declare -A ARMS=(
@@ -126,17 +126,17 @@ run_arm() {
             return 0
         fi
         # Stop the last server on any exit, Ctrl+C and a failed trial included.
-        trap 'stop_univtac_server "$PORT" >/dev/null 2>&1 || true' EXIT
+        trap 'stop_openvitac_server "$PORT" >/dev/null 2>&1 || true' EXIT
         local seed
         for seed in $(seq "$FIRST_SEED" "$LAST_SEED"); do
-            echo "---- seed ${seed}: restarting the UniVTAC server on port ${PORT} ----"
-            stop_univtac_server "$PORT"
-            start_univtac_server "$task" "$PORT" "$seed" \
+            echo "---- seed ${seed}: restarting the OpenViTac server on port ${PORT} ----"
+            stop_openvitac_server "$PORT"
+            start_openvitac_server "$task" "$PORT" "$seed" \
                 "${run_dir}/server_seed_$(printf '%03d' "$seed").log"
             launch_range "$config" "$out" "$seed" "$seed" \
                 "${run_dir}/seed_$(printf '%03d' "$seed").log" "$arm"
         done
-        stop_univtac_server "$PORT" || true
+        stop_openvitac_server "$PORT" || true
         trap - EXIT
         return 0
     fi
@@ -145,16 +145,16 @@ run_arm() {
         echo "  (dry run: one server for the whole range)"
         return 0
     fi
-    # launch.py cannot start a UniVTAC server: its api_servers entry is
+    # launch.py cannot start a OpenViTac server: its api_servers entry is
     # instantiated as main(**cfg) while main() takes no arguments, so the
     # child dies with TypeError and the trials run against nothing.  Own the
     # server here the same way the per_seed branch does.  The per-trial seed
     # rides on /reset, so one server covers the whole range.
-    trap 'stop_univtac_server "$PORT" >/dev/null 2>&1 || true' EXIT
-    stop_univtac_server "$PORT"
-    start_univtac_server "$task" "$PORT" 0 "${run_dir}/server.log"
+    trap 'stop_openvitac_server "$PORT" >/dev/null 2>&1 || true' EXIT
+    stop_openvitac_server "$PORT"
+    start_openvitac_server "$task" "$PORT" 0 "${run_dir}/server.log"
     launch_range "$config" "$out" "$FIRST_SEED" "$LAST_SEED" "${run_dir}/run.log" "$arm"
-    stop_univtac_server "$PORT" || true
+    stop_openvitac_server "$PORT" || true
     trap - EXIT
 }
 

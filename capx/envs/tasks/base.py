@@ -206,7 +206,7 @@ class CodeExecutionEnvBase(Env):
 
         The taxonomy routes by task name, and the ablation configs
         (`*_no_tactile*.yaml`) keep the task name while swapping the tactile
-        API for `UniVTACMotionApi` -- so name alone would hand a full page of
+        API for `OpenViTacMotionApi` -- so name alone would hand a full page of
         gel recipes to a robot that has no way to touch anything.
 
         An empty or absent `_apis` is read as "cannot tell", which delivers.
@@ -228,10 +228,10 @@ class CodeExecutionEnvBase(Env):
         """The tactile-skill block this task's prompt ends with.
 
         Delivered by default to every task the library's taxonomy knows, which
-        is every UniVTAC task that can read the gel: the reading and acting
+        is every OpenViTac task that can read the gel: the reading and acting
         recipes the API doc no longer carries are useless if nothing hands them
         over, and worse than useless to a task that has no tactile API at all.
-        A task outside the taxonomy -- anything not driven through the UniVTAC
+        A task outside the taxonomy -- anything not driven through the OpenViTac
         API -- gets nothing, since no skill routes to it.
 
         A task can override the routing:

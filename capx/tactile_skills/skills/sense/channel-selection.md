@@ -11,7 +11,7 @@ channels: [shear, anisotropy]
 objects: any
 evidence: Every criterion built on an averaged channel has been falsified on this rig — displacement as weight, the single-pad shear magnitude as weight, coherence as texture, twist-slip as friction. The two that survive read a difference or an axis. Two surfaces that deform the gel by the same amount read alike on every other scalar.
 copies:
-  - docs/univtac_api_reference.md §3.9 and §3.4
+  - docs/openvitac_api_reference.md §3.9 and §3.4
 ---
 
 ## How

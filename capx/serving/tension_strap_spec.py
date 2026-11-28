@@ -59,7 +59,7 @@ def sample_sequence(seed: int) -> tuple[float, float, float, float]:
 
 
 def as_list(sequence) -> list[float]:
-    """The sequence in the shape ViTaForge's ``force_time_sequence`` takes."""
+    """The sequence in the shape OpenViTac's ``force_time_sequence`` takes."""
     return [float(value) for value in sequence]
 
 

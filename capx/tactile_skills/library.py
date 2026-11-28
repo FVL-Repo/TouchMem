@@ -46,7 +46,7 @@ a skill between them changes no prompt but one line's place.
 Everything here is delivered to a task, so everything here has to be worth a
 line of that task's prompt.  Disproved ideas are not: they are for whoever
 writes the next criterion, they would never be routed anywhere, and they live
-in `docs/univtac_tactile_skill_inventory.md` §4.5 instead.
+in `docs/openvitac_tactile_skill_inventory.md` §4.5 instead.
 """
 
 ROOT = Path(__file__).resolve().parent
@@ -86,7 +86,7 @@ class TactileSkill:
         evidence: Why the skill is believed, with the measurement behind it.
         copies: Where this rule is still written a second time outside the
             library -- today only in prose documents read by people or by the
-            ViTaForge agent.  The copies in the task PROMPTs and in the API
+            OpenViTac agent.  The copies in the task PROMPTs and in the API
             docstrings were deleted as the library took over, so a prompt no
             longer carries any of these.  Bookkeeping for the migration, never
             delivered to an LLM.

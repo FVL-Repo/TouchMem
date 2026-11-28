@@ -8,8 +8,8 @@ channels: []
 objects: any
 evidence: The server rejects a twist that did not actually happen, which is how a slipping grasp is caught before the object is carried anywhere.
 copies:
-  - univtac_skill/SKILL.md (orientation fix-ups, control workflow)
-  - docs/univtac_api_reference.md §3.2 and §3.5
+  - openvitac_skill/SKILL.md (orientation fix-ups, control workflow)
+  - docs/openvitac_api_reference.md §3.2 and §3.5
 ---
 
 ## How

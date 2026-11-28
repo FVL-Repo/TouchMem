@@ -1,7 +1,7 @@
-from .univtac_api import UniVTACTactileApi
-from .univtac_ball_api import UniVTACBallApi
-from .univtac_perception_api import UniVTACPerceptionApi
-from .univtac_piano_api import UniVTACPianoApi
+from .openvitac_api import OpenViTacTactileApi
+from .openvitac_ball_api import OpenViTacBallApi
+from .openvitac_perception_api import OpenViTacPerceptionApi
+from .openvitac_piano_api import OpenViTacPianoApi
 
-__all__ = ["UniVTACTactileApi", "UniVTACBallApi", "UniVTACPerceptionApi",
-           "UniVTACPianoApi"]
+__all__ = ["OpenViTacTactileApi", "OpenViTacBallApi", "OpenViTacPerceptionApi",
+           "OpenViTacPianoApi"]

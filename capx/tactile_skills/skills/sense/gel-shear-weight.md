@@ -8,7 +8,7 @@ channels: [shear]
 objects: blocks of a few grams to a few hundred; the grip number changes with mass
 evidence: n=12 seeds with 180 g and 1.8 g blocks — heavy 0.72-0.99 px, light 0.001-0.045 px, zero overlap, a 19× separation even with the realised squeeze depth matched. The light grip carried both, so the split is mass and not grip depth.
 copies:
-  - docs/univtac_api_reference.md §2, §3.4, §5.1
+  - docs/openvitac_api_reference.md §2, §3.4, §5.1
 ---
 
 ## How

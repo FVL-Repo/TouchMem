@@ -1,0 +1,22 @@
+# OpenViTac: lift_bottle (no-tactile ablation, single-turn)
+# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/lift_bottle/openvitac_lift_bottle_no_tactile.yaml
+
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_lift_bottle.OpenViTacLiftBottleCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/lift_bottle/low_level_lift_bottle.yaml
+    privileged: false
+    apis:
+      - OpenViTacMotionApi
+api_servers:
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: lift_bottle
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/openvitac_lift_bottle_no_tactile
+
+trials: 100
+num_workers: 1

@@ -17,8 +17,8 @@ def encode_frames_to_mp4(
     "frames -> MP4" entry point.
 
     Both video producers delegate here: the eval harness (``_write_video``,
-    ``_encode_video_base64`` below) and the UniVTAC serving server
-    (``capx.serving.univtac_video.assemble_mp4``).  Uses the system ffmpeg
+    ``_encode_video_base64`` below) and the OpenViTac serving server
+    (``capx.serving.openvitac_video.assemble_mp4``).  Uses the system ffmpeg
     directly (the same encoder imageio's FFMPEG plugin shells out to), so it
     works in any environment with ffmpeg on PATH — no imageio dependency.
 

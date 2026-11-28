@@ -1,10 +1,10 @@
 """Tactile event features and the stateful event detector for the fast loop.
 
-The fast loop (``move_reflexive`` in launch_univtac_server.py) evaluates
+The fast loop (``move_reflexive`` in launch_openvitac_server.py) evaluates
 tactile events at control frequency while a motion runs, and freezes the
 arm at the first enabled event.  This module is the pure, simulation-free
 core: feature extraction from raw sensor tensors, event detection, and the
-stop decision.  It imports nothing from Isaac / UniVTAC so it is fully
+stop decision.  It imports nothing from Isaac / OpenViTac so it is fully
 unit-testable on CPU.
 
 Signal model (GelSight Mini, per fingertip):

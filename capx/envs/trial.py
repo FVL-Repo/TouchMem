@@ -1003,7 +1003,7 @@ def _run_single_trial(
 
     # The server's episode clock: physics ticks since reset.  The motion and
     # tactile replies carry it, but generated code drops it; one query here
-    # keeps a per-trial step count next to the wall time (UniVTAC tasks only).
+    # keeps a per-trial step count next to the wall time (OpenViTac tasks only).
     physics_step = None
     _low_level = getattr(env, "low_level_env", None)
     if _low_level is not None and hasattr(_low_level, "physics_step"):

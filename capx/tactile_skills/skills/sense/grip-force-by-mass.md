@@ -9,7 +9,7 @@ channels: [shear]
 objects: rigid objects; the two published figures are for the 15 mm block and for a can of 300 g or more
 evidence: At 28.5 a 300 g can slips out — the markers sit at ~0.02 px and a 2 cm lift leaves it on the table; the shear signal also collapses by ~26 on the block.
 copies:
-  - docs/univtac_api_reference.md §3.4
+  - docs/openvitac_api_reference.md §3.4
 ---
 
 ## How

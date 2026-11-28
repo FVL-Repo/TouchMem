@@ -1,5 +1,5 @@
 # Routing keys for the tactile skill library.
-# Task names must match `task_name` in env_configs/univtac/<task>/low_level_<task>.yaml.
+# Task names must match `task_name` in env_configs/openvitac/<task>/low_level_<task>.yaml.
 # Skills declare `task_types`, and may use `tasks` / `not_tasks` for task-specific routing.
 
 task_types:

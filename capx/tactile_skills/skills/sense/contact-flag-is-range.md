@@ -11,8 +11,8 @@ channels: [depth, coincidence]
 objects: any
 evidence: The server computes the flag as depth < far_plane - 0.1, and the depth scale runs from the 34 mm far plane to the gel face at 28.3 mm, so it fires up to ~5.6 mm before the gel is pressed. A blind_pick run logged contact true at 28.93 mm while that pad was still short of the face. The flag is a definition of the field, not a tuning, so it holds for every object.
 copies:
-  - docs/univtac_api_reference.md §3.9
-  - univtac_skill/SKILL.md (stopping a descent on contact)
+  - docs/openvitac_api_reference.md §3.9
+  - openvitac_skill/SKILL.md (stopping a descent on contact)
 ---
 
 ## How

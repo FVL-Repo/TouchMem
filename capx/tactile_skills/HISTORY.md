@@ -145,7 +145,7 @@
 > 2026-10-07）。环境原先要求每个方向各做一次 2–6° 的可逆探针，探针没完成之前
 > `formal_net_turns` / `formal_advance_m` 恒为 0 ⇒ 第八轮那轮**物理上已经拧到底**
 > （净 2.82 圈 / 12.14 mm / 坐底 5.16 N）却因为腿长 30°/45° 而判 0。
-> 改法在 `ViTaForge/envs/bulb_tightening.py`（三处，都标了 LOCAL DEVIATION）：
+> 改法在 `OpenViTac/envs/bulb_tightening.py`（三处，都标了 LOCAL DEVIATION）：
 > `ReversibleThreadProbe.formal_motion` 改成直接返回物理量（探针不再重新归零），
 > `check_success` 去掉 `_probe_physical_complete`，`check_success_detail` 去掉那一行；
 > 探针本身与 `probe_complete` 轨迹字段保留作诊断（`scripts/validate_final_task_episode.py`
@@ -393,7 +393,7 @@
 >
 > **改的是判定本身，四个家一起改**（这是第十九组那轮之后第一次动到 env 侧）：
 >
-> 1. **上游 `ViTaForge/envs/bulb_tightening.py`**（三处 LOCAL DEVIATION）：
+> 1. **上游 `OpenViTac/envs/bulb_tightening.py`**（三处 LOCAL DEVIATION）：
 >    `check_success` 换成 8 条（无 failure、plan 成功、净转角 1–3 圈**带符号**、
 >    推进 ≥ 名义行程 −2 mm、相位/中心漂移各 <2 mm、倾斜 <6°、**坐底力 >3 N**）
 >    ——`torque_band` 与 `hold_duration` 一起删，因为它们与"坐底后再拧一段"是同一件事；
@@ -402,11 +402,11 @@
 >    `physical_hold_duration_not_met` 两条一并删；`build_instruction` 里
 >    "hold {target_torque} newton metres" 的收尾句改成"直到坐底"。
 >    ⚠ **判据的物理判据换成"什么时候算进去了"，这是这一组唯一动到分数的地方。**
-> 2. **cap-x 服务端 `launch_univtac_server.py`**：`rotate_gripper` 的 `reached`
+> 2. **cap-x 服务端 `launch_openvitac_server.py`**：`rotate_gripper` 的 `reached`
 >    从"坐底 + 力矩进带"改成**只看坐底**（`seat_n > 3.0` 且 `formal_advance_m ≥
 >    名义行程 −1 mm`，后者是**隐藏参数，不进消息文案**）；轨迹键 `stationary` 与返回字典
 >    里的 `submitted` 一起删（没有交卷了，就没有"静止了多少步"这个东西）。
-> 3. **API docstring**（`univtac_api.py`）：`rotate_gripper` 的 `reached` 改成"到底了：
+> 3. **API docstring**（`openvitac_api.py`）：`rotate_gripper` 的 `reached` 改成"到底了：
 >    走完整个行程、压在座上，这就是评分那个状态"，`submitted` 从正文和返回里删掉。
 >    `combined_doc()` 2055 → **2057 词**；只数 docstring 是 **1937**。
 > 4. **触觉技能库**：`submit-by-holding-still`（R13）**整条删掉**——交卷仪式没了，
@@ -423,7 +423,7 @@
 > ——四个地方第一次指的是同一件事；改之前它们分别在等四个不同的东西（力矩带、滑移塌陷、
 > 力矩到位、held_steps）。
 >
-> ⚠ **未跑 eval。** 两半在服务端（ViTaForge 那份 task 文件、cap-x 那份 server）——
+> ⚠ **未跑 eval。** 两半在服务端（OpenViTac 那份 task 文件、cap-x 那份 server）——
 > **不重启服务端不生效**，分数一个都还没验。**预期**（不是结论）：2026-10-09 那种形状
 > 会在灯泡坐底的瞬间结束，比那轮早约一小时；第十九组"块块换手"那条摘要若也投递到位，
 > 整轮还会再短一截。**新判据本身也没跑过**——`seat_force_N > 3.0` 那个阈值是从
@@ -517,7 +517,7 @@
 
 > 第二十三组（当前值）**总条数、摘要合计、灯泡块三处全与上一格逐字相同**（52 / 1039 / 646），
 > 改动**只在正文层**：`lead-by-overshoot` 三处。起因是**世界变了**——2026-10-10 的上游同步
-> （`tactile-memory-tasks`，见 [[univtac-sync-20260902-eval-semantics]] 第五次）给
+> （`tactile-memory-tasks`，见 [[openvitac-sync-20260902-eval-semantics]] 第五次）给
 > `sample_thread_spec` 加了一句：螺距名义圈数抽到 `< 1.55` 就重抽。导程 `= 0.0123 / nominal`
 > ⇒ **真值范围从 [4.27, 10.98] 收窄到 [4.27, 7.94] mm/圈**（下限一字未动）。20 个 seed 里
 > trial 3/5/9/18 的螺距真的变浅，其余不变。
@@ -677,7 +677,7 @@
 
 > 第二十六组**摘要合计 1032 → 1041、灯泡块 639 → 648、最长 56 → 52 词**，三条摘要改字数、
 > 不增删条目。触发方式和前二十五组都不同：**不是 eval 逼出来的，也不是复查逼出来的，
-> 是拿环境自带的那位专家当参照查出来的**——把 `univtac_bulb_tightening.py` 里的 oracle
+> 是拿环境自带的那位专家当参照查出来的**——把 `openvitac_bulb_tightening.py` 里的 oracle
 > 源码和三份通关日志摊开对读，方向读不出来这件事当场就有了答案。
 >
 > 病灶是第二十二组自己种下的，两处合起来自锁：
@@ -740,7 +740,7 @@
 > 2. `confidence-gate` 的摘要递过去一个绝对值 "the seat's **0.04 mm** slide"。那是专家在
 >    一根 **0.356 mm** 的块上量到的坐底读数，不是能搬到别的段长上的深度；模型把它和自己
 >    那条 `0.1 × descent` 一起写成 `min(...)` ⇒ **两个数都成了天花板**。
-> 3. 专家判据（`univtac_bulb_tightening.py` 633–667 行）是三件事一起：
+> 3. 专家判据（`openvitac_bulb_tightening.py` 633–667 行）是三件事一起：
 >    `frac = slide / descent`、**`frac <= -0.10`（带符号，走负的那侧）**、
 >    `after_coh >= 0.70`，并且只在手沉 `sum_descent_mm >= 5.5` 之后才挂闸。这轮模型三样
 >    全没有：相干度一次没读（三块的 after 读数是 0.51 / 0.31 / 0.32，全在门下）、没分侧、
@@ -775,7 +775,7 @@
 > 正文 Trap，不增删条目。方向与上一组相反：上一组是 eval 逼出来的，这一组是**一场通关反过来
 > 暴露三处投递面缺口**。
 >
-> `outputs/kimi-k3/univtac_bulb_tightening/trial_01_taskcompleted_1`：seed 1、Reward 1.000、
+> `outputs/kimi-k3/openvitac_bulb_tightening/trial_01_taskcompleted_1`：seed 1、Reward 1.000、
 > 3080.22 s、一块代码零重生成。八条判据全过（净转角 1.3613 圈、坐底力 3.0142 N——3 N 线上只
 > 多 0.5%、垫力峰值 94.15 N、相位 0.17 µm、`failure` 全程 null）。**方向确实是触觉读出来的**
 > （第二十六组配方验签通过）：两条腿 ±30°、6 mm 一圈，一块就分出胜负、没触发放宽，`tighten`
@@ -855,7 +855,7 @@
 >    可放（见上），而 26 的那次抬高本来就有 3 词余量的先例；每行均值从 26.2 降到 27 的
 >    天花板下，其余各类型还在 20 上下、离界远。测试断言改在
 >    `test_compact_block_is_one_line_per_skill_and_within_budget`，注释同步。
-> 5. **oracle 的导程上限收回来**（`capx/envs/tasks/tactile/univtac_bulb_tightening.py`，
+> 5. **oracle 的导程上限收回来**（`capx/envs/tasks/tactile/openvitac_bulb_tightening.py`，
 >    交付面）：`LEAD_TRUE_MAX_MM` 10.982 → **7.935**——第二十三组留下的那句"够不到"就此
 >    结账。上游 `sample_thread_spec` 从 2026-08 起对 nominal 有 `while nominal < 1.55:`
 >    重抽，真值域收到 [4.271, 7.935]，所以 10.982 这个夹子上界永远不动、`printed_lead`
@@ -887,22 +887,22 @@
 >    **0.10 / 0.02**，而模型的整个抓取闸就是 `if not detect_contact(): raise ...`。
 >    名字还比它测的大——它只答"某块凝胶被压了 ≥0.1 mm"，不答"抓住了"；对的闸在库里
 >    `grasp-verification`（R9：两个 flag 都亮 + 两个 depth 都远低于 34 mm）。
-> 2. **删的范围**：`functions()` 与方法本身（`UniVTACPerceptionApi` 继承，跟着一起没）；
+> 2. **删的范围**：`functions()` 与方法本身（`OpenViTacPerceptionApi` 继承，跟着一起没）；
 >    agent 线 `robo.py` 的绑定 + `__all__`、`SKILL.md` 的 import 清单与
 >    "stopping on contact" 代码段、`tools/warmup.py` 的接触探针（改读 `move_delta` 自己
->    返回里的两个标志，**省掉每步一次额外读**）；docs：README、`running_univtac_eval.md`、
+>    返回里的两个标志，**省掉每步一次额外读**）；docs：README、`running_openvitac_eval.md`、
 >    `api_reference` 的概览表行 + §3.10 整节删除（其中"不是接近传感器"那条**并入 §3.9**
 >    ——字段的定义在那儿），其后 §3.11–3.14 **顺序前移**为 §3.10–3.13。
 > 3. **交叉引用跟着改**（不动的会指错章节）：5 条技能的 `copies:`（S16 从 `REF§3.10` 改指
 >    **§3.9**，slip-pair-baseline / reflex-stop-on-events / lateral-only-align /
->    stall-means-jam 各降一号）、`univtac_tactile_reflex_architecture.md` 两处、
->    `univtac_tactile_skill_inventory.md` S15/S16/A1/A7 四行（S16 的 `API·detect_contact`
+>    stall-means-jam 各降一号）、`openvitac_tactile_reflex_architecture.md` 两处、
+>    `openvitac_tactile_skill_inventory.md` S15/S16/A1/A7 四行（S16 的 `API·detect_contact`
 >    改为 `API·get_tactile_data`）。
-> 4. **刻意未动**：消融基线 `univtac_motion_api.py`——它的模块 docstring 里还留着这个名字
+> 4. **刻意未动**：消融基线 `openvitac_motion_api.py`——它的模块 docstring 里还留着这个名字
 >    （不在投递面上），按既定规矩不动。
 >
 > ⚠ **未跑 eval**：删的是投递面与 agent 线，服务端没动（`/tactile` 照旧，**不用重启 server**）。
-> 验收网 = `test_tactile_skills.py` + `test_tactile_reflex.py` + `test_univtac_perception_semantics.py`
+> 验收网 = `test_tactile_skills.py` + `test_tactile_reflex.py` + `test_openvitac_perception_semantics.py`
 > **86 条全过** ＋ `import robo` 成功且 `SKILL.md` 列的名字一个不缺（`detect_contact` 已不在
 > `__all__`）＋ 全仓 grep 只剩消融基线那一处 ＋ 交付面现算 366 + **2080** + 654 = **3100**。
 
@@ -970,9 +970,9 @@
 >    （力矩 + 保持）的残句——现行坐底有三个数（符号、下界、手沉挂闸）。改成"技能块说什么时候
 >    可信"。`check_success` 依旧不在 PROMPT（既定规矩）。
 > 5. **`bulb-close-force` 机制改写**（摘要 18 → 21，evidence 与 Trap 1 同改）：旧文说"不给阈值
->    手指一路夹到限位、抓不住"**与代码不符**。代码链：`launch_univtac_server.py` `_sim_gripper`
+>    手指一路夹到限位、抓不住"**与代码不符**。代码链：`launch_openvitac_server.py` `_sim_gripper`
 >    里 `force_threshold=None` → 取 task cfg 默认，且 `grasp_servo` 只在**显式**阈值时开
->    （`action=="close" and force_threshold is not None`）⇒ **无伺服** → ViTaForge `_base_task.py`
+>    （`action=="close" and force_threshold is not None`）⇒ **无伺服** → OpenViTac `_base_task.py`
 >    把 None 回填成 robot cfg 值 → `robot_cfg.py` gsmini **27.5**（neote 27.5 / xensews 27.0）→
 >    灯泡跑 gsmini（`init_task(sensor_type="gsmini")`）⇒ **会取默认、是 27.5、无伺服 ⇒ 冲过几毫米、
 >    每次落点不同**。27.2 的动作保留，理由从"不给我就抓不住"改成"给了才伺服精确落点
@@ -1037,8 +1037,8 @@
 > 动的是**谁拿到哪几条**＋灯泡的第二份任务 prompt：
 >
 > - **灯泡的感知线首次存在**：新配置
->   `env_configs/univtac/bulb_tightening/univtac_bulb_tightening_non_privileged.yaml`
->   ＋新任务类 `UniVTACBulbTighteningPerceptionCodeEnv`（`tactile_skills` 按名点名，
+>   `env_configs/openvitac/bulb_tightening/openvitac_bulb_tightening_non_privileged.yaml`
+>   ＋新任务类 `OpenViTacBulbTighteningPerceptionCodeEnv`（`tactile_skills` 按名点名，
 >   25 条里交 24 条）。
 > - **唯一被扣下的是 `bulb-grasp-pose`**：它让 run 去 `sample_grasp_pose` 要灯泡的抓取
 >   位姿，而那条配方**是服务端的真值分支**（`_GT_GRASP_RULES`）；感知 API 恰好把这个分支
@@ -1129,7 +1129,7 @@
 > - ⚠ 顺手修掉一处自伤：第三十六组那段正文里写了字面的段落标记，触发了
 >   `test_no_docstring_section_markers_survive`（它扫 `capx/` 下所有 .py/.md/.yaml）；已改写措辞。
 
-> 第三十八组（2026-10-13，**触发 = 把 ViTaForge 的 `wipe_vase`（擦花瓶）移植进 cap-x**）：
+> 第三十八组（2026-10-13，**触发 = 把 OpenViTac 的 `wipe_vase`（擦花瓶）移植进 cap-x**）：
 > **技能文件一个词没改**——这一轮动的是路由面本身，因为盘上第一次出现了一个既不是
 > classify/insert/manipulate 也不是 screw 的任务。
 >
@@ -1197,7 +1197,7 @@
 >   现算过、那句在块里、无段落标记残留。同一版 prompt 到目前为止是 **trial_10 过（1.000）、
 >   trial_11 死**，所以这次的"哪一边是常态"还不清楚——下一轮 astra/kimi 是唯一能验的东西。
 
-> 第四十组（2026-10-15，**触发 = 移植 ViTaForge 的 `blind_pick`**）：**库文件一个词没改**，
+> 第四十组（2026-10-15，**触发 = 移植 OpenViTac 的 `blind_pick`**）：**库文件一个词没改**，
 > 也没有新建类型——`blind_pick` 是**第一个进已有类型的任务**（进 `manipulate`），
 > 所以那一族的块在加它前后**逐字相同**（24 条 / 468 词）。
 >
@@ -1208,7 +1208,7 @@
 >   这句话写在 `taxonomy.yaml` 那段注释里，白纸黑字。
 > - 新东西全在任务侧，不在本文范畴，只记一笔备查：新任务模块 + 两个 yaml +
 >   服务端 backing；另有**服务端一个真改动**——它每一步要读 `object.vertices`，
->   必须挂 ViTaForge 自带的 tacex fork，而它的 yml 里没有 `task_parameters` 块，
+>   必须挂 OpenViTac 自带的 tacex fork，而它的 yml 里没有 `task_parameters` 块，
 >   原来那个按配置键判定的闸看不见它，所以加了按 backing 的 `vitforge_tacex` 开关；
 >   物理时间预算同时从 10 s 抬到 60 s。
 > - `blind_pick` 也是**第一个不在进程里烘任何东西的任务**：物体位置在 `_reset_actors`
@@ -1234,7 +1234,7 @@
 >   **腕部法兰**——爪心在它下方 **0.131 m**，垫子最低点再低 **~2.5 mm**；按它的算法两垫会落到
 >   箱底以下约 9 cm。同一轮它还把首个搜索点放在离内壁 28 mm 处，手体越过沿口时被规划器拒
 >   （`Motion planning failed`）——那一半**尚未处理**。
-> - 补的句子（`univtac_api.py::goto_pose`；`UniVTACPerceptionApi` 继承 ⇒ 两线、所有任务一起拿到）：
+> - 补的句子（`openvitac_api.py::goto_pose`；`OpenViTacPerceptionApi` 继承 ⇒ 两线、所有任务一起拿到）：
 >   `The position is the wrist flange; the gripper centre lies 0.131 m from it along the
 >   hand's own z axis, toward the fingers, and the pads reach about 2.5 mm further along
 >   that axis. With the fingers pointing down, the lowest point of the pads is therefore
@@ -1253,15 +1253,15 @@
 > - 触发实测：第五轮网格首点 (0.396, 0) 下降 24 档后在 0.210→0.200 被规划器拒。内前壁 x=0.372，
 >   手体 x 半宽 0.023 + 碰撞缓冲 0.004 ⇒ 最小可行 x≈0.399，只差 3 mm；同一网格的 y=±0.116 也不行
 >   （爪轴半宽 ~0.106 ⇒ |y|≲0.072）。模型不知道物块只在 (0.520, 0) 附近 ±(0.028, 0.052) 内。
-> - 补的句子（`univtac_blind_pick.py::PROMPT` 末段）：
+> - 补的句子（`openvitac_blind_pick.py::PROMPT` 末段）：
 >   `Its placement is always within 0.028 m of x = 0.520 and 0.052 m of y = 0.000.`
->   数字来自 `ViTaForge/envs/_blind_box.py::sample_object_pose`（`CENTER + uniform([−.028,−.052],
+>   数字来自 `OpenViTac/envs/_blind_box.py::sample_object_pose`（`CENTER + uniform([−.028,−.052],
 >   [.028,.052])`），与 oracle 的 `X0_M=0.520`、`SPAWN_Y_M=0.052` 同源。
 > - 词数：PROMPT **192 → 210**（+18）；盲抓交付面（感知线）210 + 2285 + 468 = **2963**（原 2945）。
 > - 选这条而非"告诉模型手有多宽"：物块范围是任务设定（不含 seed 真值），手宽是机器人常识；
 >   按该范围搜，手体最坏位置仍离 x 墙 93 mm、离 y 墙 20 mm。
 > - ⚠ **未跑 eval**：验收 = 模块可 import、新句在场、oracle 仍 713 行 / 30,083 字符、yaml 无
->   prompt 覆盖、`test_tactile_skills.py` + `test_univtac_perception_semantics.py` **50 条全过**；
+>   prompt 覆盖、`test_tactile_skills.py` + `test_openvitac_perception_semantics.py` **50 条全过**；
 >   服务端零改动（客户端 PROMPT，`/reset` 换 seed 即可）。
 
 > 第四十三组（2026-10-19，**触发 = blind_pick 模型线第六轮：空手合爪抛错、前五次首触抓空**）：
@@ -1277,7 +1277,7 @@
 >
 > **两处说反了的原文**：
 > - 服务端 `contact` 是**量程标志**：`left_contact = left_min_depth < far_plane − 0.1`（= 33.9）。
->   深度标尺从 34 mm 远平面到 **28.3 mm 凝胶面**（`ViTaForge/envs/sensors/tactile.py::create_gelsight_mini_cfg`
+>   深度标尺从 34 mm 远平面到 **28.3 mm 凝胶面**（`OpenViTac/envs/sensors/tactile.py::create_gelsight_mini_cfg`
 >   的 `camera_to_surface=0.0283`、`clipping_range=(0.024, 0.034)`；TacEx `gelsight_sensor.py::_get_height_map`
 >   把相机深度按该裁剪区间钳位再 ×1000）。所以标志在表面离垫子**最多 ~5.6 mm** 时就亮。日志逐字为证：
 >   `L_contact=True L_depth=28.78 R_depth=34.00` 与 `L/R_contact=True R_depth=28.93` —— 都还在垫面之外。
@@ -1294,11 +1294,11 @@
 >    frontmatter、正文、evidence 一起改）。**名字本身在投递面上**（compact 行是 `- <名字>: <摘要>`），
 >    留着旧名等于 prompt 里同时说"不是接近"和"是量程"。摘要 18 → **20** 词（措辞压到 20 是为了让
 >    灯泡感知块仍是 **647/648**）。⚠ 连带改了
->    `univtac_bulb_tightening.py` 的投递元组与 `test_tactile_skills.py` 的 `CORE` 集合——改名不是只动文件。
+>    `openvitac_bulb_tightening.py` 的投递元组与 `test_tactile_skills.py` 的 `CORE` 集合——改名不是只动文件。
 > 4. **R9** 摘要改成"两侧深度都低于凝胶面（~28 mm），不是靠两个 flag"（22 词，字数不变）；正文的
 >    "空手报远平面"改为"自适应合爪抛错 / position 合爪才报远平面"，Trap 里"flags 是凝胶正被压"改正。
-> 5. 副本同步：`docs/univtac_api_reference.md`（§3.2 接触即停加"早 ~5.6 mm"、§3.9 字段表与两段警告、
->    reflex 表 `contact=True` 行、§5.1 `contacts_ok` → `grasp_ok`）、`univtac_skill/SKILL.md`
+> 5. 副本同步：`docs/openvitac_api_reference.md`（§3.2 接触即停加"早 ~5.6 mm"、§3.9 字段表与两段警告、
+>    reflex 表 `contact=True` 行、§5.1 `contacts_ok` → `grasp_ok`）、`openvitac_skill/SKILL.md`
 >    （字段表、停下降段、"approach until touch"、抓取协议）。
 >    盘点文档是 2026-10-06 存档，**刻意不动**（里面还写着旧名）。
 >
@@ -1307,7 +1307,7 @@
 > 界 675，余 8）、wipe_vase 18 条 348、灯泡感知块 **647/648** 不变。
 > 盲抓交付面（感知线）**210 + 2425 + 470 = 3105**（原 2963）。摘要合计 1058 → **1060**。
 >
-> ⚠ **未跑 eval**：验收 = `test_tactile_skills.py` + `test_univtac_perception_semantics.py` **50 条全过**；
+> ⚠ **未跑 eval**：验收 = `test_tactile_skills.py` + `test_openvitac_perception_semantics.py` **50 条全过**；
 > `render_for_task("blind_pick")` 现算两条新摘要逐字在场、旧名不出现；所有块仍 <800 且均值 <27；
 > oracle 与 PROMPT 零改动。**服务端零改动**（改的是客户端 docstring 与技能库），
 > blind_pick 换 seed 只要 `/reset`，不用重启 server。
@@ -1345,7 +1345,7 @@
 > 盲抓交付面（感知线）**229 + 2425 + 470 = 3124**（原 3105）。
 >
 > ⚠ **离线验收**：新句逐字在场、无 `check_success`、yaml 无 prompt 覆盖、
-> `test_tactile_skills.py` + `test_univtac_perception_semantics.py` **50 条全过**。
+> `test_tactile_skills.py` + `test_openvitac_perception_semantics.py` **50 条全过**。
 > **服务端零改动**，blind_pick 换 seed 只要 `/reset`。
 >
 > **★★ 同 seed 验签通过（2026-10-19，`trial_02_taskcompleted_1`）**：同一 seed 2、**1002.69 s、
@@ -1405,7 +1405,7 @@
 > **229 + 2425 + 470 = 3124 → 229 + 2425 + 534 = 3188**。
 >
 > ⚠ **离线验收**：三条摘要逐字在 `render_for_task("blind_pick")` 里；
-> `test_tactile_skills.py` + `test_univtac_perception_semantics.py` **50 条全过**。
+> `test_tactile_skills.py` + `test_openvitac_perception_semantics.py` **50 条全过**。
 > **未跑 eval。** 服务端零改动，blind_pick 换 seed 只要 `/reset`。
 >
 > **回滚料**：三条都是新文件，删除即回到 470 词 / 24 条。`taxonomy.yaml` 的
@@ -1437,7 +1437,7 @@
 > 盲抓交付面（感知线）**229 + 2425 + 534 = 3188 → 229 + 2425 + 514 = 3168**。
 >
 > ⚠ **离线验收**：`render_for_task("blind_pick")` 里 A2 已不存在、A21 仍在；
-> `test_tactile_skills.py` + `test_univtac_perception_semantics.py` **50 条全过**。
+> `test_tactile_skills.py` + `test_openvitac_perception_semantics.py` **50 条全过**。
 > **未跑 eval。** 服务端零改动，换 seed 只要 `/reset`。
 >
 > **回滚料**：A2 frontmatter 恢复 `task_types: [classify, insert, manipulate, screw, wipe]`
@@ -1448,7 +1448,7 @@
 > **库一个字节未动**；改的是两处交付文本——`sample_grasp_pose` 的感知线 docstring
 > （事实性纠错）与任务 PROMPT（精简）。条数、路由、摘要全部不变（55 条 / 1118 词）。
 >
-> **问题 1（事实错误）**：感知线 `UniVTACPerceptionApi` 没有覆盖 `sample_grasp_pose`，
+> **问题 1（事实错误）**：感知线 `OpenViTacPerceptionApi` 没有覆盖 `sample_grasp_pose`，
 > 于是模型读到的是特权线继承下来的 docstring——"物体的真值位姿加手相对偏移"。
 > 但这一线 `_ground_truth_grasp = False`：首次调用缓存的是**手自己的位姿**（EE − 物 =
 > 0），之后重放该偏移，位置跟的是物体的位移、不是它的位置；只有四元数可用。
@@ -1465,7 +1465,7 @@
 > 盲抓交付面（感知线）**229 + 2425 + 514 = 3168 → 200 + 2412 + 514 = 3126**。
 > 特权线 `combined_doc` 2347 不变。
 >
-> ⚠ **离线验收**：`test_tactile_skills.py` + `test_univtac_perception_semantics.py`
+> ⚠ **离线验收**：`test_tactile_skills.py` + `test_openvitac_perception_semantics.py`
 > **50 条全过**。**未跑 eval。** 两处都是客户端文本，服务端零改动，换 seed 只要 `/reset`。
 >
 > **未做的一项（同次体检里提出，未批准）**：横向对中规则（seed 10 腕高达标但横向差 ~25 mm）。
@@ -1476,13 +1476,13 @@
 > 过扭矩、螺纹行程、甚至"判分看的就是这个状态"），违反"docstring 只讲函数本身"的架构规则；
 > 正确的修法是**全局改写**，不是按任务隐藏。
 >
-> **回滚料**：删掉 `UniVTACPerceptionApi.sample_grasp_pose` override 与其模块 docstring
+> **回滚料**：删掉 `OpenViTacPerceptionApi.sample_grasp_pose` override 与其模块 docstring
 > 里新增的那句；PROMPT 恢复为 229 词版本（"so nothing the API shows you says where it is"、
 > "The search counts against…" 两句原样加回，"Its placement" 改回）。
 
 > 第四十八组（2026-10-19，**触发 = 用户指出"docstring 只讲函数本身、任务技能在技能库"，
 > 并批准改写 `rotate_gripper`**）：**库与 PROMPT 均未动**，只改共享交付的 `rotate_gripper`
-> docstring（`capx/integrations/tactile/univtac_api.py`；`univtac_motion_api.py` 照旧不动）。
+> docstring（`capx/integrations/tactile/openvitac_api.py`；`openvitac_motion_api.py` 照旧不动）。
 > 感知线继承同一份，自动生效。
 >
 > **问题**：旧 docstring 555 词里大半写成了灯泡的螺纹过程——"lead-coupled blocks"、"seat"、
@@ -1501,11 +1501,11 @@
 > 特权线 `combined_doc` **2347 → 2254**、感知线 **2412 → 2319**（各减 93）；
 > 盲抓交付面（感知线）**200 + 2412 + 514 = 3126 → 200 + 2319 + 514 = 3033**。
 >
-> ⚠ **离线验收**：`test_tactile_skills.py` + `test_univtac_perception_semantics.py`
+> ⚠ **离线验收**：`test_tactile_skills.py` + `test_openvitac_perception_semantics.py`
 > **50 条全过**。**未跑 eval。** 客户端文本，服务端零改动，换 seed 只要 `/reset`。
 >
-> **回滚料**：旧版就在 HEAD（`git show HEAD:capx/integrations/tactile/univtac_api.py`，
-> 即 572 词的 `rotate_gripper` 块）；`univtac_motion_api.py` 未动，不需回滚。
+> **回滚料**：旧版就在 HEAD（`git show HEAD:capx/integrations/tactile/openvitac_api.py`，
+> 即 572 词的 `rotate_gripper` 块）；`openvitac_motion_api.py` 未动，不需回滚。
 
 > 第四十九组（2026-10-19，**触发 = 用户看完 seed 4 的死因后说"改吧"**）：
 > 只动技能库；PROMPT / API docstring / 判据 / oracle **一个字节未动**。
@@ -1537,7 +1537,7 @@
 > 其余块不变：bulb 667/25、weight_classify 576/30、insert_hole 491/25、lift_can 470/24。
 > 盲抓交付面（感知线）**200 + 2319 + 514 = 3033 → 200 + 2319 + 563 = 3082**。
 >
-> ⚠ **离线验收**：`test_tactile_skills.py` + `test_univtac_perception_semantics.py`
+> ⚠ **离线验收**：`test_tactile_skills.py` + `test_openvitac_perception_semantics.py`
 > **50 条全过**。**未跑 eval。** 纯客户端文本；服务端零改动，换 seed 只要 `/reset`。
 >
 > **回滚料**：删 `skills/act/search-refine-around-contact.md`；A22 / R14 的摘要与正文
@@ -1573,8 +1573,8 @@
 >
 > **4. 交付面同步**：`get_tactile_data` 的凝胶面带 27.8–29 mm（空合 0.00 px）、
 > `close_gripper` 的 `force_threshold` 说明改为"落点接近、非精确值（实测 26.23/26.32/26.68）"；
-> `docs/univtac_api_reference.md` 四处、`univtac_skill/SKILL.md` 两处同步。
-> **`univtac_motion_api.py` 按惯例仍不动。**
+> `docs/openvitac_api_reference.md` 四处、`openvitac_skill/SKILL.md` 两处同步。
+> **`openvitac_motion_api.py` 按惯例仍不动。**
 >
 > **词数（现算）**：blind 块 **563 → 571**（A23 25→32、S1 19→21、R9 22→21；A22 仍 34）；
 > 其余块只随两条 CORE 各 +1：bulb **667 → 668**（上限 27×25 = 675，余 7）、
@@ -1588,7 +1588,7 @@
 > （本轮前实测已是 649，旧记录 647 偏小）；该 hook 不经 `render_for_task`，测试不覆盖，
 > 800 硬上限远未触及。要收回这 2 词只能删 S1 的 "hard" 或 R9 的 "a grasp"，不值得。
 >
-> ⚠ **离线验收**：`test_tactile_skills.py` + `test_univtac_perception_semantics.py`
+> ⚠ **离线验收**：`test_tactile_skills.py` + `test_openvitac_perception_semantics.py`
 > **50 条全过**。**未跑 eval、未重启 server**（纯客户端文本，服务端零改动）。
 >
 > **回滚料**（工作树里有前几轮未提交的改动，**`git checkout` 会连第四十九组一起抹掉**，
@@ -1601,7 +1601,7 @@
 > checking."。
 
 > 第五十一组（2026-10-19，**触发 = 用户报 gpt-6-astra
-> `univtac_blind_pick/trial_04_taskcompleted_0` 重跑仍 0 分**，随后说"改吧。你最好确保这次
+> `openvitac_blind_pick/trial_04_taskcompleted_0` 重跑仍 0 分**，随后说"改吧。你最好确保这次
 > prompt 改了之后，llm 能够按照我们想要的方式执行。"）：同一任务连续第三轮的订正；核心
 > 事实是第五十组"位移非零"的措辞被模型读成了 `> 0.0`，而"没碰过任何东西"的读数**不是 0**。
 >
@@ -1632,8 +1632,8 @@
 >
 > **4. S1 / A22 的 "0.00 px" 全部改成 "under 0.01 px"**（未碰过的垫子仍有几千分之一像素）；
 > `get_tactile_data` docstring（新增噪声底与 "never nonzero"）、
-> `docs/univtac_api_reference.md` 三处、`univtac_skill/SKILL.md` 一处同步。
-> **`univtac_motion_api.py` 按惯例仍不动。**
+> `docs/openvitac_api_reference.md` 三处、`openvitac_skill/SKILL.md` 一处同步。
+> **`openvitac_motion_api.py` 按惯例仍不动。**
 >
 > **词数（现算）**：blind 块 **571 → 581**（A23 32→38、R9 21→24、R14 25→26；A22/S1 不变）；
 > 其余块随 R9 +3：bulb **668 → 671**（上限 27×25 = 675，余 4）、weight_classify 577→580、
@@ -1644,7 +1644,7 @@
 > 灯泡感知线 hook 块（24 条，`tactile_skills` 元组）**650 → 651**；自设界 27×24 = 648
 > 仍超 3 词，测试不覆盖该 hook，800 硬上限远未触及。
 >
-> ⚠ **离线验收**：`test_tactile_skills.py` + `test_univtac_perception_semantics.py`
+> ⚠ **离线验收**：`test_tactile_skills.py` + `test_openvitac_perception_semantics.py`
 > **50 条全过**。`render_for_task("blind_pick")` 里三条新摘要逐字在场，旧措辞、"displacement
 > nonzero" 与 "> 0.0" 不再出现。**未跑 eval、未重启 server**（纯客户端文本，服务端零改动；
 > 诊断期间 blind_pick server 仍在跑）。
@@ -1695,10 +1695,10 @@
 >
 > **词数（现算）**：blind 块 **581 → 620**（27 条，均值 **22.96** < 27，硬上限 800 远未触及；
 > 只动 A22 一条，34 → 73 词）。其余任务块不变（A22 只投 blind_pick）；
-> API docstring 零改动（`univtac_api.py` / `univtac_motion_api.py` 都不动）⇒ 交付面
+> API docstring 零改动（`openvitac_api.py` / `openvitac_motion_api.py` 都不动）⇒ 交付面
 > （感知线）**200 + 2405 + 620 = 3225**（上一组 3186）。
 >
-> ⚠ **离线验收**：`test_tactile_skills.py` + `test_univtac_perception_semantics.py`
+> ⚠ **离线验收**：`test_tactile_skills.py` + `test_openvitac_perception_semantics.py`
 > **50 条全过**（2 warnings，10.35 s）；`render_for_task("blind_pick")` 里新摘要逐字在场，
 > 旧句 "otherwise re-close at force_threshold=26.5 until both pads read 26.2-26.8" 不再出现。
 > **未跑 eval、未重启 server**（纯客户端文本，服务端零改动；诊断期间 blind_pick server 仍在跑）。
@@ -1823,7 +1823,7 @@
 > top face, and it comes out on the first lift."（只写世界事实与后果，不写动作/顺序）；
 > 正文 Traps 加同一条的展开与出处；证据补 seeds 11-15。
 >
-> **3. 交付副本。** `univtac_skill/SKILL.md` 的 depth 行 "~20 mm a hard jam" → "~24 mm the
+> **3. 交付副本。** `openvitac_skill/SKILL.md` 的 depth 行 "~20 mm a hard jam" → "~24 mm the
 > sensor's floor — a pad bottomed out, not a deeper grip"。
 >
 > **词数（现算）**：blind 块 **678 → 720**（27 条，限 729，余 9）；灯泡块 **670**（25 条，
@@ -1839,7 +1839,7 @@
 > contact, 27.8-29 mm touch without grip, 20 mm hard stop."；A22 旧摘要（108 词）见
 > 第五十三组；`SKILL.md` 旧片段 "~20 mm a hard jam"。
 >
-> **已知未改（留给下一轮）**：`docs/univtac_api_reference.md` §3.9 仍写着"空合读到
+> **已知未改（留给下一轮）**：`docs/openvitac_api_reference.md` §3.9 仍写着"空合读到
 > 27.8–29 mm"（第五十三组已证明空合 = 抛错 + 34.00）；那是文档副本、不进 prompt，本轮未动。
 
 > 第五十五组（2026-10-20，**触发 = 用户看完 blind_pick seeds 16-20 的复盘后说"改吧"**）：
@@ -1863,7 +1863,7 @@
 > carry."（松弛/单帧尖峰、深度不变 = 还在手里、不许把 ~1 px 门槛套到整段抬升）；证据补
 > seeds 18/20 的两组深度对照。
 >
-> **2. 交付副本。** `univtac_skill/SKILL.md` 的 grasp protocol 句补 "at the close" 与
+> **2. 交付副本。** `openvitac_skill/SKILL.md` 的 grasp protocol 句补 "at the close" 与
 > "during the lift the depths staying below the gel face are the evidence, not the
 > displacement"。
 >
@@ -1911,7 +1911,7 @@
 > narrow band and come back"，并把 loss 定义为 "a rise to the gel face (28.3) or beyond
 > that stays, not one frame"；证据补 seed 8 的合爪读数与"抬升帧未打印"。
 >
-> **2. 交付副本。** `univtac_skill/SKILL.md` 的 grasp protocol 句补 "and a single frame
+> **2. 交付副本。** `openvitac_skill/SKILL.md` 的 grasp protocol 句补 "and a single frame
 > is not a loss — only a sustained rise to the gel face or beyond is"。
 >
 > **词数（现算）**：R9 28 → 28，所有块不变。blind 块 **724**（27 条，限 729，余 5）；
@@ -1938,23 +1938,23 @@
 > face or beyond is"。
 >
 > **已知未改（留给下一轮）**：A22（search-close-default）的加深门仍是 "above ~27.5"，
-> seed 11 的 27.5 正好不触发；`docs/univtac_api_reference.md` §3.9 仍写着"空合读到
+> seed 11 的 27.5 正好不触发；`docs/openvitac_api_reference.md` §3.9 仍写着"空合读到
 > 27.8–29 mm"（第五十三组已证明空合 = 抛错 + 34.00）。两份都是副本/另案，本轮未动。
 
 > 第五十七组（2026-10-22，**触发 = 用户要同步上游 OpenTacBench
 > `tactile-memory-tasks` 分支新加的"抓弹力球"任务，并说"你做一下和 cap-x 的适配吧"**）：
 > **新增一个任务 `blind_pick_balls`，按类型进 `manipulate`；技能文本一个字没改。**
 >
-> **0. 这个任务不是 ViTaForge 的 BaseTask。** `ViTaForge/env/tasks/blind_pick_balls.py`
+> **0. 这个任务不是 OpenViTac 的 BaseTask。** `OpenViTac/env/tasks/blind_pick_balls.py`
 > 是独立 Gymnasium 环境：自有 PhysX/UIPC 世界、自有 IK、自有判分，没有服务端每个端点
-> 都要读的三个 manager。cap-x 侧补的是这层皮：`capx/serving/univtac_ball_adapter.py`
+> 都要读的三个 manager。cap-x 侧补的是这层皮：`capx/serving/openvitac_ball_adapter.py`
 > （位姿按手连杆进出、场内换成任务自己的 TCP，凝胶深度按毫米高度图最小值报，
-> `_actor_manager.actors` 故意为空）+ `launch_univtac_server.py` 里 `blind_pick_balls`
+> `_actor_manager.actors` 故意为空）+ `launch_openvitac_server.py` 里 `blind_pick_balls`
 > 自己的 `init_task` 分支与 `TASK_BACKING` 条目（要 `vitforge_tacex=True`：它用到
-> fork 的 `marker_motion_simulator` 等）＋ `ViTaForge/task_config/blind_pick_balls.yml`
-> ＋ `capx/envs/tasks/tactile/univtac_blind_pick_balls.py`（PROMPT + ORACLE v1）
-> ＋ `env_configs/univtac/blind_pick_balls/` 两份 yaml
-> ＋ `UniVTACBallApi`（触觉那套减 `get_object_pose`/`sample_grasp_pose`/`rotate_gripper`，
+> fork 的 `marker_motion_simulator` 等）＋ `OpenViTac/task_config/blind_pick_balls.yml`
+> ＋ `capx/envs/tasks/tactile/openvitac_blind_pick_balls.py`（PROMPT + ORACLE v1）
+> ＋ `env_configs/openvitac/blind_pick_balls/` 两份 yaml
+> ＋ `OpenViTacBallApi`（触觉那套减 `get_object_pose`/`sample_grasp_pose`/`rotate_gripper`，
 > 加 `get_ee_pose`——oracle 要按当前朝向来算自己的 TCP 目标）。
 >
 > **1. 库这边只有一行。** `taxonomy.yaml` 的 `manipulate` 加 `blind_pick_balls`。
@@ -1967,7 +1967,7 @@
 > **2. 词数（现算）。** `render_for_task("blind_pick_balls")` = **457 词 / 23 条**
 > （限 27×23 = 621、800）。其余块一字不变：blind_pick 724（27）、bulb 674（25）、
 > insert_hole 498（25）、weight_classify 583（30）、lift_can 477（24）、wipe_vase 355（18）。
-> 交付面：`UniVTACBallApi.functions()` 减 `_prompt_hidden` = **7 个工具 1547 词**
+> 交付面：`OpenViTacBallApi.functions()` 减 `_prompt_hidden` = **7 个工具 1547 词**
 > ＋ 技能块 457 = **2004 词**（本任务没有感知线附录）。
 >
 > **3. 判据通道要在第一轮日志里标定。** oracle v1 用"两垫面间距在第一次触到时是多少"
@@ -1987,12 +1987,12 @@
 > 七个新改的 py 文件 `py_compile` 全过；两份新 yaml 与 `taxonomy.yaml` 都能解析。
 > **未跑 eval、未起服务端**；新任务要在服务端重启后才会被认出来。
 >
-> **回滚料**：删 `env_configs/univtac/blind_pick_balls/` 两份 yaml、
-> `capx/envs/tasks/tactile/univtac_blind_pick_balls.py` 与其 `__init__.py` 两行、
-> `capx/integrations/tactile/univtac_ball_api.py` 与两处注册、
-> `capx/serving/univtac_ball_adapter.py`、`launch_univtac_server.py` 里
+> **回滚料**：删 `env_configs/openvitac/blind_pick_balls/` 两份 yaml、
+> `capx/envs/tasks/tactile/openvitac_blind_pick_balls.py` 与其 `__init__.py` 两行、
+> `capx/integrations/tactile/openvitac_ball_api.py` 与两处注册、
+> `capx/serving/openvitac_ball_adapter.py`、`launch_openvitac_server.py` 里
 > `AVAILABLE_TASKS`/`TASK_BACKING`/`_build_ball_task`/`init_task` 分支四处、
-> `ViTaForge/task_config/blind_pick_balls.yml`，再从 taxonomy 删掉那一行
+> `OpenViTac/task_config/blind_pick_balls.yml`，再从 taxonomy 删掉那一行
 > （任务数回到 15）。
 >
 > **已知未改（留给下一轮）**：这个任务拿到的 23 条里有三条是"照着做会走空"的
@@ -2080,7 +2080,7 @@
 > - `taxonomy.yaml` 里 `manipulate` 那段旧注释说"A21/A22/R14 都只给 blind_pick"，
 >   改成"A21/A22 仍只给 blind_pick，R14 从 2026-10-24 起也到这个任务"，
 >   并写清两处的区别只是**谁来拒绝**（blind_pick 是规划器，这里是 DLS-IK 走到够不着）。
-> - 服务端同步修了一个不属于本库的 bug（`capx/serving/univtac_ball_adapter.py`
+> - 服务端同步修了一个不属于本库的 bug（`capx/serving/openvitac_ball_adapter.py`
 >   的 stall 分支：`history.clear()` 写在 `append` 之前 ⇒ 窗口永远攒不满、
 >   提前收手那段是死代码）。提前收手的**判定与烧完预算一样是失败**
 >   ——原来那行 `progress > 5 mm` 会把 trial_01 那次「降 190 mm 卡在够不着处」
@@ -2090,7 +2090,7 @@
 >   不是共享 docstring 里的 0.131 m**（reset 里从凝胶顶点重测：EE z 0.19057、
 >   TCP z 0.0724，四元数约偏 2°；0.131 是别的触觉场景的装配）。差 13 mm
 >   正好是"照 0.131 算的抓取位姿比你以为的高一截"。改在
->   `capx/integrations/tactile/univtac_ball_api.py`：常量
+>   `capx/integrations/tactile/openvitac_ball_api.py`：常量
 >   `FLANGE_TO_PAD_CENTRE_M=0.118` / `FLANGE_TO_PAD_TIP_M=0.118+0.0025`
 >   （垫尖那 2.5 mm 沿用父类原话，只换起点 ⇒ docstring 现读 "about 0.120 m"），
 >   `goto_pose` 的文档在类体外用 `_with_scene_geometry()` 把父类的两处长度
@@ -2104,11 +2104,11 @@
 > weight_classify 583/30、wipe_vase 355/18。
 >
 > **3. 测试**：库测试 **44 条全过**（未改）；新增
-> `tests/integrations/test_univtac_ball_api.py` **6 条**，钉住替换落没落
+> `tests/integrations/test_openvitac_ball_api.py` **6 条**，钉住替换落没落
 > （0.118/0.120 在、0.131/0.134 不在）、除两处长度外与父类逐字相同、
 > `get_ee_pose` 同一个数、override 的签名与父类一致、`combined_doc()`
 > 交付面上是 0.118、工具面仍是 withdraw 三个 + 加 `get_ee_pose`。
-> 另加 `tests/serving/test_univtac_ball_adapter_stall.py` **4 条**，用假臂
+> 另加 `tests/serving/test_openvitac_ball_adapter_stall.py` **4 条**，用假臂
 > 钉住 stall 的四个判定（可到/够不着/原地堵/慢而真走），把 /tmp 里那次
 > 一次性验证变成常驻回归。
 > **未跑 eval、未起服务端。**
@@ -2189,7 +2189,7 @@
 > **1. 根因（读码 + trace 钉死）。** `close_gripper(position=0.85, adaptive=False)`
 > 是位置模式，服务端按 `final_qpos <= max(target_qpos, halfway)` 验收，**零容差**；
 > 而球适配器的 `_drive_gripper` 只按命令值推进、到位后只 `SETTLE_STEPS = 4` 步，
-> 手指是渐近落点：`/tmp/univtac_server/blind_pick_balls/seed_1/physical_trace.jsonl`
+> 手指是渐近落点：`/tmp/openvitac_server/blind_pick_balls/seed_1/physical_trace.jsonl`
 > 里 q_cmd 0.03400、q_act 停在 **0.03432**（差 0.32 mm）。验收判否 ⇒ `success: false`
 > ⇒ 客户端 `_post` 在打印之前抛 `RuntimeError` ⇒ 程序外层裸 `except` 抬手、跳过整行。
 >
@@ -2198,7 +2198,7 @@
 > 反过来，oracle 的 `set_gap()` 正是靠**被挡住的合爪会报失败**当接触信号
 > （它要的就是那个停得比命令短的落点），所以位置合的"失败"在这个任务里是信息，不是噪声。
 >
-> **3. 改了服务端（要重启）。** `launch_univtac_server.py` 新增
+> **3. 改了服务端（要重启）。** `launch_openvitac_server.py` 新增
 > `_POSITION_CLOSE_TOL_M = 0.001`，只放宽位置合爪的验收；自适应那条按压深判，一字未动。
 > 1 mm 的依据：落点差是亚毫米级（0.32 mm），而被球挡住的合爪差的是毫米级
 > 起（60 mm 球对 56 mm 命令时每侧停在 ~30.0 mm，差 2 mm）——两者差一个数量级，
@@ -2225,13 +2225,13 @@
 > weight_classify 583/30、wipe_vase 355/18。S24 不进任何别的任务的块（已现算复核）。
 >
 > **6. 测试**：库测试**全过**（未加新测试：S24 由既有的 frontmatter/路由/预算三条覆盖）；
-> 服务端那个 bug 另有 `tests/serving/test_univtac_gripper_verdict.py` **5 条**
+> 服务端那个 bug 另有 `tests/serving/test_openvitac_gripper_verdict.py` **5 条**
 > （落点差 0.32 mm 算过、被挡差 2 mm 算不过且报文带数、全合保留 halfway、
 > 自适应仍按压深、开爪分支报目标）。
 >
 > **未跑 eval。服务端那一半要重启才生效（我只杀不起）。**
 >
-> **已知未改**：`_drive_gripper` 仍是"按命令推进 + 4 步 settle"，和 ViTaForge 的
+> **已知未改**：`_drive_gripper` 仍是"按命令推进 + 4 步 settle"，和 OpenViTac 的
 > 逐圈重锚 `adaptive_set_gripper` 不是一回事；本轮只在验收侧补了容差，没去动适配器
 > （动它要重量落点，而本轮没有服务端重启权限跑标定）。另外 365 帧那个数用的是
 > trace 里的**点云质心**，凸点球的质心偏 +15 mm（见 memory），所以"距指轴 12 mm"
@@ -2245,7 +2245,7 @@
 > 读回 `L_relief=0.157 R_relief=0.175`，按 `max ≥ 0.06` 判成凸点。这两个数是全库
 > 见过的光滑球最大值（48 mm 坐姿标定 0.016–0.038）。
 >
-> **1. 量到的物理**（`/tmp/univtac_server/blind_pick_balls/seed_1/physical_trace.jsonl`）。
+> **1. 量到的物理**（`/tmp/openvitac_server/blind_pick_balls/seed_1/physical_trace.jsonl`）。
 > 自适应停判是 `(depth < threshold).all()`，**不看力**：574 步停，两垫 26.43/26.05，
 > q_act 0.01674（**两垫 33.5 mm**）、加载 **123 N/侧**；之后命令冻在 0.014、球挡着手指，
 > 手指又爬 1.1 mm，最后撑在 **31.2 mm、137 N/侧**——60 mm 的球被压扁近一半。
@@ -2535,7 +2535,7 @@
 >
 > **1. docstring 两处数字（`get_tactile_data`，745 词，占这条线 43%）。**
 > - 深度地板 **~20 mm → ~24 mm**（"the sensor's floor (the camera's window ends
->   there)"）。**第五十三组当时只改了 `univtac_skill/SKILL.md` 这份副本，活的那份
+>   there)"）。**第五十三组当时只改了 `openvitac_skill/SKILL.md` 这份副本，活的那份
 >   docstring 没动**，这一轮补上。佐证：这次通关的程序把 20.0 原样抄进了自己的
 >   `grasped()` / `relief()` 两处守卫，说明这个数确实会进代码。
 > - 起伏 **"smooth 0.014-0.024 / dotted 0.080-0.081"** → **"smooth 0.02-0.03 /
@@ -2568,8 +2568,8 @@
 > **61 条**。docstring 交付面 9 工具 **2383 → 2395** 词（球线 7 工具 1706 → 1718）。
 >
 > **6. 测试**：`test_tactile_skills.py` **44 条全过**；连同 `tests/serving`、
-> `test_tactile_reflex.py`、`test_univtac_ball_api.py`、
-> `test_univtac_perception_semantics.py`、`test_skill_tools_zoom.py` 共 **130 条全过**。
+> `test_tactile_reflex.py`、`test_openvitac_ball_api.py`、
+> `test_openvitac_perception_semantics.py`、`test_skill_tools_zoom.py` 共 **130 条全过**。
 >
 > **未跑 eval。纯文本改动，不用重启服务端。**
 >
@@ -2634,7 +2634,7 @@
 > 全库 61 条、摘要合计 1546（均 25.3）。
 > 测试：`test_tactile_skills.py` 44 条 + `tests/serving` 26 条 = **70 条全过**。
 > **未跑 eval。技能库这半边是纯文本、不用重启服务端**；但同一轮改的
-> `univtac_ball_adapter.py`（`STILL_FRACTION`）**要重启 server**，见盲球记录。
+> `openvitac_ball_adapter.py`（`STILL_FRACTION`）**要重启 server**，见盲球记录。
 >
 > **补记（同日，trial_04_taskcompleted_1）**：seed 4 第一次**完全不下降**——法兰停在碗上方
 > 0.230（垫心 **0.1123**）、球最低点 **0.0778**（垫下 34.6 mm、**比碗沿高 27 mm**）、偏离碗心
@@ -2669,12 +2669,12 @@ docstring 交付面（上面表里那个数）：`functions()` 减去 `_prompt_h
 ```bash
 ./.venv/bin/python -c "
 import inspect
-from capx.integrations.tactile.univtac_api import UniVTACTactileApi as A
+from capx.integrations.tactile.openvitac_api import OpenViTacTactileApi as A
 n = [k for k in A.functions(A.__new__(A)) if k not in A.__new__(A)._prompt_hidden]
 print(len(n), 'tools', sum(len((inspect.getdoc(getattr(A,k)) or '').split()) for k in n), 'words')"
 ```
 
 历史记录（为什么是现在这样）分两处。**逐轮经过**（§6.5–§6.10，一直到第五节第五组那轮
-eval）住 `docs/univtac_tactile_skill_inventory.md`——那是 2026-10-06 的存档，
+eval）住 `docs/openvitac_tactile_skill_inventory.md`——那是 2026-10-06 的存档，
 本文里所有 `盘点 §6.x` 指的都是它。**第六组往后**的逐组历史就是上面第五节末尾的
 "第 N 组"，其中第六组那轮（压碎玻璃）没有单独存档。

@@ -1,0 +1,23 @@
+# OpenViTac: insert_hole
+# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/insert_hole/openvitac_insert_hole.yaml
+
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_insert_hole.OpenViTacInsertHoleCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/insert_hole/low_level_insert_hole.yaml
+    privileged: false
+    apis:
+      - OpenViTacTactileApi
+
+api_servers:
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: insert_hole
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/openvitac_insert_hole
+
+trials: 100
+num_workers: 1  # Isaac Sim is not parallel-safe

@@ -8,7 +8,7 @@ channels: []
 objects: any
 evidence: A sideways move while the object still rests on the surface topples it instead of moving it, which is why lifting clear is the first step of every transport.
 copies:
-  - univtac_skill/SKILL.md
+  - openvitac_skill/SKILL.md
 ---
 
 ## How

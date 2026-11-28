@@ -1,0 +1,31 @@
+# OpenViTac: tension_strap
+# Usage:
+#   bash scripts/launch_openvitac_server.sh tension_strap 8120 <gpu> <seed>
+#   uv run capx/envs/launch.py --config-path env_configs/openvitac/tension_strap/openvitac_tension_strap.yaml
+#
+# Note: One server process serves one seed (band modulus is sampled before UIPC init).
+exec_alarm_seconds: 2400
+
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_tension_strap.OpenViTacTensionStrapCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/tension_strap/low_level_tension_strap.yaml
+    privileged: false
+    apis:
+      - OpenViTacTactileApi
+
+api_servers:
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: tension_strap
+    port: 8120
+    host: 127.0.0.1
+
+server_lifecycle: per_seed
+
+record_video: true
+output_dir: ./outputs/openvitac_tension_strap
+
+trials: 5
+resume_idx: 5
+num_workers: 1  # Isaac Sim is not parallel-safe

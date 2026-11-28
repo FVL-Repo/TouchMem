@@ -198,7 +198,7 @@ def _run_single_trial_worker(
 def _wait_for_server_healthy(env: CodeExecutionEnvBase, timeout: float = 360.0) -> None:
     """Block until the task's API server answers /health (or *timeout* elapses).
 
-    After a cuRobo hang the UniVTAC server is SIGKILLed by its freeze watchdog
+    After a cuRobo hang the OpenViTac server is SIGKILLed by its freeze watchdog
     and respawned by the launch supervisor (an ~60-90 s Isaac Sim boot).  We
     wait here so a trial never starts against a dead/booting server — which
     would otherwise burn its full wall-clock budget on a stuck /reset.

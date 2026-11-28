@@ -1,5 +1,5 @@
 #!/bin/bash
-# Start/stop the UniVTAC server for a chain that needs one process per seed.
+# Start/stop the OpenViTac server for a chain that needs one process per seed.
 #
 # Sourced by scripts/run_skill_ablation.sh (and trace-chain runners) when the config sets
 # `server_lifecycle: per_seed` (tension_strap and the other force tasks: the
@@ -28,11 +28,11 @@ _pids_on_port() {
     # killing that is killing the caller.
     local port="$1" kind="$2" pid arg has_script has_port suffix
     case "$kind" in
-        sh) suffix="/scripts/launch_univtac_server.sh" ;;
-        py) suffix="/capx/serving/launch_univtac_server.py" ;;
+        sh) suffix="/scripts/launch_openvitac_server.sh" ;;
+        py) suffix="/capx/serving/launch_openvitac_server.py" ;;
         *) return 1 ;;
     esac
-    for pid in $(pgrep -f "launch_univtac_server\.${kind}" || true); do
+    for pid in $(pgrep -f "launch_openvitac_server\.${kind}" || true); do
         [ -r "/proc/$pid/cmdline" ] || continue
         has_script=0
         has_port=0
@@ -51,7 +51,7 @@ _pids_on_port() {
     return 0
 }
 
-stop_univtac_server() {
+stop_openvitac_server() {
     local port="$1" pids i
     pids=$(_pids_on_port "$port" sh)
     if [ -n "$pids" ]; then
@@ -73,8 +73,8 @@ stop_univtac_server() {
     return 1
 }
 
-start_univtac_server() {
-    # start_univtac_server <task> <port> <seed> <log>
+start_openvitac_server() {
+    # start_openvitac_server <task> <port> <seed> <log>
     local task="$1" port="$2" seed="$3" log="$4"
     local gpu="${CAPX_GPU:-0}"
     local budget="${CAPX_SERVER_START_TIMEOUT:-900}"
@@ -89,7 +89,7 @@ start_univtac_server() {
     fi
 
     echo "  [server] starting ${task} on ${port} with seed ${seed} (log: ${log})"
-    nohup bash scripts/launch_univtac_server.sh \
+    nohup bash scripts/launch_openvitac_server.sh \
         "$task" "$port" "$gpu" "$seed" "${grace_args[@]}" > "$log" 2>&1 &
     launcher_pid=$!
 

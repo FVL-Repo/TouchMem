@@ -11,7 +11,7 @@ channels: [force, depth]
 objects: the insert tasks, the placements and the threaded bulb
 evidence: A delta below 2 mm on every axis cannot be executed and raises instead of moving nothing, which sets a hard lower bound on any loop that steps towards a target. Past the seated depth the press goes flat — the depth stops changing while the force keeps climbing. Only the loud side of that bound is obvious — on 2026-10-07 a live run rounded a residual under it up to the floor instead, and its alignment helper alternated ±2 mm for two hours and eleven minutes on a bulb and socket whose x/y already matched to under a millimetre.
 copies:
-  - univtac_skill/SKILL.md
+  - openvitac_skill/SKILL.md
 ---
 
 ## How

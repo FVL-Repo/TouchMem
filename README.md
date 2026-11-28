@@ -1,238 +1,172 @@
+<h1 align="center">TouchMem</h1>
 
+<p align="center">
+  <strong>TouchMem: Improving Embodied Coding Agents with Tactile Memory</strong><br/>
+  A Code-as-Policies framework that enables VLM-based robotic coding agents to
+  <em>acquire</em>, <em>remember</em>, and <em>reuse</em> tactile manipulation skills.
+</p>
 
-
-# CaP-X
-
-> **说明**：本仓库基于 [capgym/cap-x](https://github.com/capgym/cap-x) 改进，新增 **ViTaForge 触觉评测集**（18 个接触密集型任务）、**触觉 API**（`get_tactile_data` / `detect_slip` / `move_reflexive` / `rotate_gripper` 等）、**分层触觉反射环**与**触觉技能库**（`capx/tactile_skills/`，`sense` / `act` / `place` 三族及消融驱动）。使用方法见 [docs/running_univtac_eval.md](docs/running_univtac_eval.md)。
-
-### A Framework for Benchmarking and Improving Coding Agents for Robot Manipulation
-
-[Project Page](https://capgym.github.io/) &ensp;|&ensp; [Paper](https://arxiv.org/abs/2603.22435) 
-
-**Max Fu<sup>&#42;,1,2</sup>, Justin Yu<sup>&#42;,2</sup>, Karim El-Refai<sup>&#42;,2</sup>, Ethan Kou<sup>&#42;,2</sup>, Haoru Xue<sup>&#42;,1,2</sup>,
-Huang Huang<sup>3</sup>, Wenli Xiao<sup>4</sup>, Guanzhi Wang<sup>1</sup>, Fei-Fei Li<sup>3</sup>, Guanya Shi<sup>4</sup>, Jiajun Wu<sup>3</sup>,
-Shankar Sastry<sup>2</sup>, Yuke Zhu<sup>1</sup>, Ken Goldberg<sup>&dagger;,2</sup>, Jim Fan<sup>&dagger;,1</sup>**
-
-<sup>1</sup>NVIDIA &ensp; <sup>2</sup>UC Berkeley &ensp; <sup>3</sup>Stanford University &ensp; <sup>4</sup>Carnegie Mellon University
-
-<sup>&#42;</sup>Equal contribution &ensp; <sup>&dagger;</sup>Equal advising
-
-
+<p align="center">
+  <img src="docs/media/touchmem_architecture.png" alt="TouchMem Architecture" width="100%"/>
+</p>
 
 ---
-**CaP-X** is an open-access framework for systematically studying Code-as-Policy agents in robot manipulation. It consists of four components:
 
+## Overview
 
-| Component      | What it does                                                                                                                                                                                   |
-| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **CaP-Gym**    | Interactive Gymnasium environments where agents control robots by generating Python code that composes perception and control primitives. 39 tasks across Robosuite, LIBERO-PRO, and BEHAVIOR. |
-| **CaP-Bench**  | Systematic benchmark evaluating coding agents across abstraction levels, interaction modes, and visual grounding modalities. 8 tiers (S1-S4 single-turn, M1-M4 multi-turn).                    |
-| **CaP-Agent0** | Training-free agentic framework with multi-turn visual differencing, auto-synthesized skill libraries, and parallel ensembled reasoning.                                                       |
-| **CaP-RL**     | Reinforcement learning on the coding agent via GRPO, using environment rewards to post-train language models. Transfers from sim to real with minimal gap.                                     |
+Existing embodied coding agents rely primarily on vision and raw execution logs, struggling in contact-rich manipulation where high-dimensional touch signals are hard to parse in code and naive log reuse misleads generation when object properties shift.
 
+Built on [CaP-X](https://github.com/capgym/cap-x) and [OpenViTac](https://github.com/FVL-Repo/OpenViTac), **TouchMem** closes the tactile loop through three modules:
+
+| Module | Operation | Mechanism |
+|---|---|---|
+| **Tactile Representation** | **Acquire** | Converts raw optical tactile inputs (RGB, depth, marker flow) into a compact 7D physical feature vector per fingertip: **Normal Contact** (contact flag, depth), **Marker Motion** (displacement magnitude, directional coherence, 2D shear vector), and **Surface Texture** (anisotropy, height roughness). |
+| **Memory Compression** | **Remember** | Compresses multi-step interactions under a bounded context budget at two levels: episode-level **Contact-Event Records** (onset-to-release feature deltas) and a **Tactile Skill Library** of evidence-backed rules organized into `Sense`, `Act`, and `Place` families (`capx/tactile_skills/`). |
+| **Memory Retrieval** | **Reuse** | Combines turn-level **situation-key lookup** over contact records with **task-level skill routing**, verifying retrieved priors against live tactile features before reusing skills or adapting code. |
+
+---
+
+## Repository Map
+
+```text
+cap-x/
+├── capx/
+│   ├── integrations/tactile/  # Tactile, motion, perception, ball, and piano APIs
+│   ├── serving/               # OpenViTac server, fast tactile reflex loop, video/action logs
+│   ├── tactile_skills/        # 66 evidence-backed skills (sense/act/place), taxonomy, router
+│   └── envs/                  # CaP-X launcher, trial runner, and 18 tactile task wrappers
+├── env_configs/openvitac/     # Task configs (single/multi-turn, VDM, no-tactile, non-privileged)
+├── openvitac_skill/           # Interactive coding-agent surface (robo.py, SKILL.md, tools/)
+├── scripts/                   # Server launchers, batch eval, skill ablations, video assembly
+├── docs/                      # Architecture, API reference, eval guides, and figures
+└── tests/                     # Unit and integration tests (tactile reflex, skills, perception)
+```
 
 ---
 
 ## Installation
 
-CaP-X uses [uv](https://docs.astral.sh/uv/) for dependency management. Requires **Python 3.10** and a **CUDA-capable GPU**.
+### Requirements
+
+- Ubuntu Linux with an NVIDIA GPU and a compatible driver
+- Python 3.10 and [uv](https://docs.astral.sh/uv/) (for `cap-x`)
+- Conda (for the `OpenViTac` simulation environment)
+- CUDA 12.4-compatible PyTorch, NVIDIA Isaac Sim 4.5.0, Isaac Lab 2.1.1, cuRobo, and the bundled TacEx/UIPC packages inside `OpenViTac/third_party/TacEx`
+
+### 1. Install `cap-x` (TouchMem)
 
 ```bash
-git clone --recurse-submodules https://github.com/capgym/cap-x && cd cap-x
+git clone --recurse-submodules <this-repo-url> cap-x
+cd cap-x
 
-# Or if already cloned without --recurse-submodules:
-git submodule update --init --recursive
-
-# Install uv (if not present)
+# Install uv if not present
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
 uv python install 3.10 && uv venv -p 3.10
-
-# Base install
 uv sync
 ```
 
-### Simulator-specific setup
+### 2. Install `OpenViTac` (Simulation Backend)
 
-Pick **one** simulator family to install, as Robosuite (1.5.0) and LIBERO (`robosuite==1.4.0`) would be in conflict.
-
-#### Robosuite
+Clone `OpenViTac` as a sibling directory (`cap-x/../OpenViTac`), or set `OPENVITAC_ROOT` to its path, then run its automated installer:
 
 ```bash
-uv sync --extra robosuite
+cd ..
+git clone --branch tactile-memory-tasks https://github.com/Apiecehann/OpenTacBench.git OpenViTac
+cd OpenViTac
+
+# Make sure conda is initialized before running the installer.
+conda activate base
+bash scripts/install.sh
+conda activate OpenViTac
 ```
 
-#### LIBERO-PRO
+The installer creates the `OpenViTac` conda environment with Isaac Sim, Isaac Lab, cuRobo, TacEx, and libuipc (do not replace the bundled TacEx/UIPC with the public release).
 
-LIBERO requires a **separate virtual environment**.
+> Upstream CaP-X simulator extras (`robosuite`, `libero`, `b1k`, `verl`, `contactgraspnet`, `curobo`) remain supported; see [docs/libero-tasks.md](docs/libero-tasks.md), [docs/behavior-tasks.md](docs/behavior-tasks.md), and [docs/rl-training.md](docs/rl-training.md).
 
-```bash
-uv venv .venv-libero --python 3.12
-source .venv-libero/bin/activate
-uv sync --active --extra libero --extra contactgraspnet
-```
-
-See [docs/libero-tasks.md](docs/libero-tasks.md) for running any of 130+ LIBERO tasks.
-
-#### BEHAVIOR (Isaac Sim)
-
-BEHAVIOR tasks run on NVIDIA Isaac Sim via OmniGibson. Requires Python 3.10 and CUDA 12.x.
-
-```bash
-cd capx/third_party/b1k
-./uv_install.sh --dataset          # installs OmniGibson, Isaac Sim, BDDL, cuRobo, and downloads assets
-cd ../../..                        # back to repo root
-
-# Post-install fix — copy cuRobo JIT headers (run with b1k venv active)
-source capx/third_party/b1k/.venv/bin/activate
-cp capx/third_party/curobo/src/curobo/curobolib/cpp/*.h \
-   $(python -c "import sysconfig; print(sysconfig.get_path('purelib'))")/curobo/curobolib/cpp/
-```
-
-> The `--dataset` flag downloads robot assets, BEHAVIOR-1K scene/object assets, and 2025 challenge task instances. You will be prompted to accept the NVIDIA Isaac Sim EULA and BEHAVIOR dataset license. To auto-accept, add `--accept-dataset-tos`.
-
-For headless servers:
-```bash
-sudo apt-get update && sudo apt-get install -y libegl1 libgl1
-# Remove duplicate Vulkan ICD if present (causes segfault on multi-GPU systems)
-sudo rm -f /usr/share/vulkan/icd.d/nvidia_icd.json
-```
-
-See [docs/behavior-tasks.md](docs/behavior-tasks.md) for task details and expected baselines.
-
-### Optional extras
-
-```bash
-uv sync --extra verl             # RL training with VeRL/GRPO
-uv sync --extra contactgraspnet  # Contact-GraspNet grasp planning
-uv sync --extra curobo           # cuRobo GPU-accelerated IK & motion planning (requires CUDA)
-```
-
-## UniVTAC Tactile Evaluation
-
-本仓库新增了基于 ViTaForge 的触觉操控评测（`env_configs/univtac/` 下共 18 个接触密集型任务）、触觉 API、分层触觉反射架构与触觉技能库（`capx/tactile_skills/`）。
-
-**依赖**：任务代码全部来自 ViTaForge，需把它克隆到本仓库的**同级目录**（`cap-x/../ViTaForge`），或用 `VITAFORGE_ROOT` 环境变量指定位置；评测需在 UniVTAC 的 conda 环境（含 Isaac Sim）中运行。
-
-```bash
-cd <cap-x 的父目录>
-git clone --branch tactile-memory-tasks https://github.com/Apiecehann/OpenTacBench.git ViTaForge
-```
-
-- 完整启动与评测方法：[docs/running_univtac_eval.md](docs/running_univtac_eval.md)
-- 触觉 API 参考手册：[docs/univtac_api_reference.md](docs/univtac_api_reference.md)
-- 交互式 coding agent 直接操作仿真（复用触觉 API、`univtac_skill/` 手册）：[docs/univtac_agent.md](docs/univtac_agent.md)
-- 分层触觉反射架构与触觉技能库：[docs/univtac_tactile_reflex_architecture.md](docs/univtac_tactile_reflex_architecture.md)、[docs/univtac_tactile_skill_library.md](docs/univtac_tactile_skill_library.md)
-- 触觉技能族消融驱动：[scripts/run_skill_ablation.sh](scripts/run_skill_ablation.sh)
+---
 
 ## Quick Start
 
-### 1. Perception servers (auto-launched)
-
-Perception servers (SAM3, ContactGraspNet, PyRoKi) are **auto-launched** by the YAML config when you run an evaluation. No manual setup required for most configs.
-
-> **SAM3 authentication:** SAM3 weights require HuggingFace access. Request access at the [SAM3 repo](https://github.com/facebookresearch/sam3), then authenticate locally with `huggingface-cli login`. Weights are cached after first download.
-
-To pre-launch servers (e.g. for sharing across multiple eval runs):
+### 1. Launch Servers
 
 ```bash
-# Start SAM3 + GraspNet + PyRoKi with automatic GPU allocation
-uv run --no-sync --active capx/serving/launch_servers.py --profile default
-```
+# Terminal 1: OpenViTac simulation server (requires OpenViTac conda env)
+conda activate OpenViTac
+bash scripts/launch_openvitac_server.sh weight_classify 8120 0
 
-Use `--dry-run` to preview the allocation. Other profiles:
-
-```bash
---profile full      # All perception servers (SAM3, GraspNet, PyRoKi, OWL-ViT, SAM2)
---profile minimal   # PyRoKi only (for oracle/privileged evals)
-```
-
-### 2. Set up an LLM proxy
-
-The evaluation harness queries an LLM through a local proxy that exposes an OpenAI-compatible API.
-
-```bash
-# OpenRouter (get a key at openrouter.ai/keys)
+# Terminal 2 (optional): OpenRouter LLM proxy
 echo "sk-or-v1-your-key-here" > .openrouterkey
-uv run --no-sync --active capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110
+./.venv/bin/python3 capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110
+
+# Terminal 3 (only for non-privileged SAM3 configs or interactive agent mode)
+bash scripts/launch_sam3_server.sh 1 8114
 ```
 
-> **Note:** `.openrouterkey` are git-ignored. The default server URL in configs is `http://127.0.0.1:8110/chat/completions`. 
-
-See [docs/configuration.md](docs/configuration.md) for all provider options (OpenRouter, vLLM, custom).
-
-### 3. Run evaluation
+### 2. Run TouchMem Evaluation
 
 ```bash
-# Robosuite: single-turn benchmark (100 trials, 12 parallel workers)
-uv run --no-sync --active capx/envs/launch.py \
-    --config-path env_configs/cube_stack/franka_robosuite_cube_stack.yaml \
-    --model "google/gemini-3.1-pro-preview"
+# Single task evaluation
+./.venv/bin/python3 capx/envs/launch.py \
+    --config-path env_configs/openvitac/weight_classify/openvitac_weight_classify.yaml \
+    --model "openrouter/deepseek/deepseek-v4-pro" \
+    --total-trials 10
 
-# Robosuite: multi-turn with visual differencing
-uv run --no-sync --active capx/envs/launch.py \
-    --config-path env_configs/cube_stack/franka_robosuite_cube_stack_multiturn_vdm.yaml \
-    --model "google/gemini-3.1-pro-preview"
+# Batch evaluation across all 18 OpenViTac tasks
+bash scripts/run_all_openvitac.sh "openrouter/deepseek/deepseek-v4-pro" 10 0
 
-# LIBERO-PRO: spatial task (requires .venv-libero)
-source .venv-libero/bin/activate
-uv run --no-sync --active capx/envs/launch.py \
-    --config-path env_configs/libero/franka_libero_spatial_0.yaml \
-    --model "google/gemini-3.1-pro-preview"
-
-# BEHAVIOR: R1Pro radio pickup (20 trials) — requires b1k venv
-source capx/third_party/b1k/.venv/bin/activate
-OMNI_KIT_ACCEPT_EULA=YES OMNIGIBSON_HEADLESS=1 \
-uv run --no-sync --active capx/envs/launch.py \
-    --config-path env_configs/r1pro/r1pro_pick_up_radio.yaml \
-    --model "google/gemini-3.1-pro-preview"
-
-# Interactive Web UI
-uv run --no-sync --active capx/envs/launch.py \
-    --config-path env_configs/cube_stack/franka_robosuite_cube_stack.yaml \
-    --web-ui True
-# Open http://localhost:8200
-
-# Regression tests
-./scripts/regression_test.sh quick    # 10-trial smoke test (~30s)
-./scripts/regression_test.sh test1    # Full single-turn (~3 min)
+# Skill-family ablation runner (Sense / Act / Place)
+bash scripts/run_skill_ablation.sh
 ```
 
-> **Tip (BEHAVIOR):** Isaac Sim uses `OMNIGIBSON_GPU_ID` (not `CUDA_VISIBLE_DEVICES`) to select the GPU. For best performance on multi-GPU systems, run perception servers on a separate GPU (e.g. `OMNIGIBSON_GPU_ID=0` for the eval, and pre-launch SAM3/GraspNet with `CUDA_VISIBLE_DEVICES=1`). Set `OMNI_KIT_ACCEPT_EULA=YES` and `OMNIGIBSON_HEADLESS=1` for headless evaluation.
+### 3. Interactive Coding Agent Mode
+
+To let an interactive coding agent (Claude Code, Codex, Cursor) control the robot directly via `openvitac_skill/robo.py` and `openvitac_skill/SKILL.md`, see [docs/openvitac_agent.md](docs/openvitac_agent.md).
+
+### 4. Run Tests
+
+```bash
+./.venv/bin/pytest tests/integrations/test_tactile_skills.py tests/integrations/test_tactile_reflex.py -q
+```
 
 ---
 
 ## Documentation
 
 | Guide | Contents |
-| ----- | -------- |
-| [Adding Environments](docs/adding-environments.md) | Creating simulators, task environments, YAML configs |
+|---|---|
+| [OpenViTac Tactile Eval](docs/running_openvitac_eval.md) | 18 tactile tasks, server setup, config variants, and batch evaluation |
+| [OpenViTac API Reference](docs/openvitac_api_reference.md) | Tactile, motion, perception, and reflex API contracts & sensing recipes |
+| [Tactile Skill Library](docs/openvitac_tactile_skill_library.md) | Design principles, `Sense`/`Act`/`Place` skill format, and task-level routing |
+| [Tactile Reflex Architecture](docs/openvitac_tactile_reflex_architecture.md) | Two-loop hierarchical control (fast server reflex + slow LLM decision loop) |
+| [Interactive Agent Guide](docs/openvitac_agent.md) | Driving OpenViTac from Claude Code / Codex / Cursor via `openvitac_skill/` |
+| [Configuration](docs/configuration.md) | YAML format, CLI flags, and LLM provider setup |
+| [Adding Environments](docs/adding-environments.md) | Creating simulators, task environments, and YAML configs |
 | [Adding APIs](docs/adding-apis.md) | Implementing and registering new robot control APIs |
-| [UniVTAC Tactile Eval](docs/running_univtac_eval.md) | UniVTAC 触觉评测集、触觉 API、server 启动与评测运行 |
-| [UniVTAC API Reference](docs/univtac_api_reference.md) | UniVTAC 触觉与运动 API 完整接口契约与事件词汇表 |
-| [UniVTAC Interactive Agent](docs/univtac_agent.md) | 交互式 coding agent 直接驱动 UniVTAC 仿真的操作指南 |
-| [Tactile Reflex Architecture](docs/univtac_tactile_reflex_architecture.md) | 快速触觉反射环与慢速 LLM 决策环的分层控制架构 |
-| [Tactile Skill Library](docs/univtac_tactile_skill_library.md) | 触觉技能库设计理念、边界划分与按任务路由机制 |
-| [Tactile Skill Inventory](docs/univtac_tactile_skill_inventory.md) | 触觉技能盘点与维护记录 |
-| [Configuration](docs/configuration.md) | YAML format, CLI flags, LLM provider setup |
-| [LIBERO-PRO Tasks](docs/libero-tasks.md) | Setup, running any of 130+ LIBERO tasks, suite reference |
-| [BEHAVIOR Tasks](docs/behavior-tasks.md) | Setup, R1Pro tasks, expected baselines, environment variables |
-| [Development](docs/development.md) | Testing, linting, LIBERO/GraspNet setup, checkpoints, known issues |
-| [Real-World Franka Panda Bringup](docs/real-franka.md) | Bringup with robots_realtime, real-robot QuickStart |
-| [RL Training](docs/rl-training.md) | CaP-RL with GRPO/VeRL, sim-to-real transfer |
-| [Skill Library Compilation](scripts/skill_library_compilation/README.md) | Analyze eval outputs, compile reusable skill libraries |
+| [Development](docs/development.md) | Testing, linting, checkpoints, and troubleshooting |
+| [Real-World Franka Bringup](docs/real-franka.md) | Real-robot setup with `robots_realtime` |
+| [RL Training](docs/rl-training.md) | CaP-RL with GRPO/VeRL |
 
 ---
 
-## Citation
+## Acknowledgement
+
+TouchMem is built upon the [CaP-X](https://github.com/capgym/cap-x) coding-agent framework and the [OpenViTac](https://github.com/FVL-Repo/OpenViTac) / [UniVTAC](https://github.com/univtac/UniVTAC) visuo-tactile simulation platforms. We thank their authors for open-sourcing these foundations.
 
 ```bibtex
-@article{fu2025capx,
-  title     = {{CaP-X}: A Framework for Benchmarking and Improving Coding Agents for Robot Manipulation},
-  author    = {Fu, Max and Yu, Justin and El-Refai, Karim and Kou, Ethan and Xue, Haoru and Huang, Huang and Xiao, Wenli and Wang, Guanzhi and Li, Fei-Fei and Shi, Guanya and Wu, Jiajun and Sastry, Shankar and Zhu, Yuke and Goldberg, Ken and Fan, Jim},
-  journal   = {arXiv preprint arXiv:2603.22435},
-  year      = {2025},
-  url       = {https://arxiv.org/abs/2603.22435}
+@article{fu2026capx,
+  title   = {{CaP-X}: A Framework for Benchmarking and Improving Coding Agents for Robot Manipulation},
+  author  = {Fu, Letian and Yu, Justin and El-Refai, Karim and Kou, Ethan and Xue, Haoru and Huang, Huang and Xiao, Wenli and Wang, Guanzhi and Niu, Dantong and Li, Fei-Fei and Shi, Guanya and Wu, Jiajun and Sastry, Shankar and Zhu, Yuke and Goldberg, Ken and Fan, Linxi},
+  journal = {arXiv preprint arXiv:2603.22435},
+  year    = {2026}
+}
+
+@article{wu2026openvitac,
+  title   = {OpenViTac: Learning and Benchmarking Visuo-Tactile Policies in a Unified Sim-and-Real Framework},
+  author  = {Wu, Yifan and Li, Qin and Min, Nan and Zhong, Guojin and Zhao, Haoyu and Li, Zhiyuan and Xu, Houze and Xu, Shengqi and Lin, Xingyao and Diao, Zijie and Liu, Zhaoxiang and Lian, Shiguo and Lu, Shunlin and Zhao, Shihao and Ye, Ziyi and Wu, Zuxuan and Jiang, Yu-Gang},
+  journal = {arXiv preprint arXiv:2610.10384},
+  year    = {2026}
 }
 ```
 

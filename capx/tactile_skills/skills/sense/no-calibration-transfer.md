@@ -8,7 +8,7 @@ channels: []
 objects: any pair of object classes with different widths or compliances
 evidence: Both 0.10 and 0.06 are past a 4 cm can, so the two closes simply bottom out on it and a blind reading comes back looking like a confident answer instead of failing.
 copies:
-  - docs/univtac_api_reference.md §3.4
+  - docs/openvitac_api_reference.md §3.4
 ---
 
 ## How

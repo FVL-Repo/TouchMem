@@ -1,4 +1,4 @@
-"""Unit tests for univtac_skill/tools zoom + segmented_zoom.
+"""Unit tests for openvitac_skill/tools zoom + segmented_zoom.
 
 No GPU, no server: get_observation and the SAM3 segmenter are mocked.
 Verifies the primitive contracts: box/center crops are pixel-exact and
@@ -16,7 +16,7 @@ from unittest import mock
 import numpy as np
 import pytest
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "univtac_skill"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "openvitac_skill"))
 
 from tools import segmented_zoom, zoom  # noqa: E402
 

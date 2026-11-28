@@ -9,8 +9,8 @@ channels: [depth, coincidence]
 objects: any
 evidence: The motion calls return the same tactile fields a read does, so a stepped descent needs no separate read per step.
 copies:
-  - univtac_skill/SKILL.md (Stopping on contact)
-  - docs/univtac_api_reference.md §3.2
+  - openvitac_skill/SKILL.md (Stopping on contact)
+  - docs/openvitac_api_reference.md §3.2
 ---
 
 ## How

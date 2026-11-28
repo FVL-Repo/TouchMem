@@ -10,8 +10,8 @@ channels: [coherence]
 objects: any
 evidence: A steady grasp does not re-report even one that slipped earlier; coherence is what separates uniform shear from compression and tracking loss.
 copies:
-  - docs/univtac_api_reference.md §3.10
-  - univtac_skill/SKILL.md
+  - docs/openvitac_api_reference.md §3.10
+  - openvitac_skill/SKILL.md
 ---
 
 ## How

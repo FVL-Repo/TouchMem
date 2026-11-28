@@ -8,7 +8,7 @@ channels: []
 objects: any
 evidence: Same-seed measurement while landing an object — 11-45° of tilt with a pose command against 0.2-0.3° with world-frame translation.
 copies:
-  - docs/univtac_api_reference.md §3.1 and §3.4
+  - docs/openvitac_api_reference.md §3.1 and §3.4
 ---
 
 ## How

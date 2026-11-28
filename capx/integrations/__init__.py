@@ -122,17 +122,17 @@ try:
 except ImportError:
     print("R1Pro not installed, skipping R1Pro APIs")
 
-# UniVTAC APIs (always available — talk to server over HTTP)
-from .tactile.univtac_api import UniVTACTactileApi
-from .tactile.univtac_ball_api import UniVTACBallApi
-from .tactile.univtac_motion_api import UniVTACMotionApi
-from .tactile.univtac_perception_api import UniVTACPerceptionApi
-from .tactile.univtac_piano_api import UniVTACPianoApi
-register_api("UniVTACTactileApi", UniVTACTactileApi)
-register_api("UniVTACBallApi", UniVTACBallApi)
-register_api("UniVTACMotionApi", UniVTACMotionApi)
-register_api("UniVTACPerceptionApi", UniVTACPerceptionApi)
-register_api("UniVTACPianoApi", UniVTACPianoApi)
+# OpenViTac APIs (always available — talk to server over HTTP)
+from .tactile.openvitac_api import OpenViTacTactileApi
+from .tactile.openvitac_ball_api import OpenViTacBallApi
+from .tactile.openvitac_motion_api import OpenViTacMotionApi
+from .tactile.openvitac_perception_api import OpenViTacPerceptionApi
+from .tactile.openvitac_piano_api import OpenViTacPianoApi
+register_api("OpenViTacTactileApi", OpenViTacTactileApi)
+register_api("OpenViTacBallApi", OpenViTacBallApi)
+register_api("OpenViTacMotionApi", OpenViTacMotionApi)
+register_api("OpenViTacPerceptionApi", OpenViTacPerceptionApi)
+register_api("OpenViTacPianoApi", OpenViTacPianoApi)
 
 if _libero_available:
     register_api("FrankaLiberoPrivilegedApi", FrankaLiberoPrivilegedApi)

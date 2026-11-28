@@ -11,9 +11,9 @@ channels: [depth, shear, coincidence]
 objects: any
 evidence: The tactile stream updates every physics step while an LLM turn takes seconds; polling between steps reacts a step late and burns wall-clock. ~2 FPS in reflex mode (every step is rendered), so keep deltas ≤ 0.05 m.
 copies:
-  - univtac_skill/SKILL.md (Two-loop control)
-  - docs/univtac_api_reference.md §3.11
-  - docs/univtac_tactile_reflex_architecture.md
+  - openvitac_skill/SKILL.md (Two-loop control)
+  - docs/openvitac_api_reference.md §3.11
+  - docs/openvitac_tactile_reflex_architecture.md
 ---
 
 ## How

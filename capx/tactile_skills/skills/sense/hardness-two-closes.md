@@ -9,7 +9,7 @@ channels: [depth]
 objects: blocks on this rig; the two positions bracket the object width
 evidence: Same-seed differentials separated the two blocks with no overlap, and the differential cancels wherever the first close landed, which a single depth reading cannot.
 copies:
-  - docs/univtac_api_reference.md §2 and §3.4
+  - docs/openvitac_api_reference.md §2 and §3.4
 ---
 
 ## How

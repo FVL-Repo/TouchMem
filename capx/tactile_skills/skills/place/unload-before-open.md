@@ -8,7 +8,7 @@ channels: [depth]
 objects: any
 evidence: Opening is a placement rather than a release — the two failure directions are pressing the object into the surface and dropping it from a height, and both are avoided by the same one-step unload.
 copies:
-  - docs/univtac_api_reference.md §3.4
+  - docs/openvitac_api_reference.md §3.4
 ---
 
 ## How

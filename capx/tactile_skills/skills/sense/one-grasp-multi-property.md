@@ -8,7 +8,7 @@ channels: []
 objects: the classify tasks, and the memory-match cans in particular
 evidence: One progressive squeeze on a can supplies hardness, texture and the load response at no extra close; a single close at the weight grip shows nothing of hardness because both hardnesses land on the same depth. An object first squeezed at a firm clamp loses its weight reading, while re-closing at the light weight grip does not spoil one.
 copies:
-  - docs/univtac_api_reference.md §2
+  - docs/openvitac_api_reference.md §2
 ---
 
 ## How

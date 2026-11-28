@@ -9,7 +9,7 @@ channels: [anisotropy, depth]
 objects: the textured blocks on this rig
 evidence: The anisotropy slope separated the classes with no overlap; coherence, displacement and twist-slip were all tried on the same objects first and separated nothing.
 copies:
-  - docs/univtac_api_reference.md §2, §3.9, §5.1
+  - docs/openvitac_api_reference.md §2, §3.9, §5.1
 ---
 
 ## How

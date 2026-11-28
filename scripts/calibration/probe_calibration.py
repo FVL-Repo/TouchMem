@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Scripted probe calibration for the insert_HDMI success discriminator.
 
-Drives the live UniVTAC server through three ground-truth plug states —
+Drives the live OpenViTac server through three ground-truth plug states —
 entering (nose inside the socket mouth), seated (rel Z < 5 mm), and
 rim-wedged (plug corner caught on the mouth edge, every motion shears) —
 and in each state runs the same battery of probe motions: 2 mm descend,
@@ -10,7 +10,7 @@ fields detect_slip compares (per-motion marker-displacement deltas and
 coherence) together with the ground-truth plug pose from /check_success,
 so the numbers can be turned into thresholds for the eval prompt.
 
-The server must already be running (scripts/launch_univtac_server.sh);
+The server must already be running (scripts/launch_openvitac_server.sh);
 this script never restarts it.  If cuRobo hangs mid-move and the
 external watchdog kills the server, the script waits for the supervisor
 to respawn it, re-resets the task, and continues the current scenario.
@@ -44,7 +44,7 @@ ENTERING_REL_Z = 0.014  # above this the nose is not yet past the mouth
 
 
 class Client:
-    """Minimal HTTP client for the UniVTAC server endpoints."""
+    """Minimal HTTP client for the OpenViTac server endpoints."""
 
     def __init__(self, base: str):
         self.base = base

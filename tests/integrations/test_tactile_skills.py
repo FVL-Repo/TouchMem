@@ -10,7 +10,7 @@ covered:
   3. Hygiene — every skill reaches at least one task (nothing in the library is
      dead weight) and every `[[cross-reference]]` resolves.
   4. The delivered block stays cheap: one line per skill, not an essay each.
-  5. The prompt hook reaches every UniVTAC task that can read the gel, and
+  5. The prompt hook reaches every OpenViTac task that can read the gel, and
      nothing else — the ablation configs keep the task name but not the
      sensors, and must not be handed gel recipes.
   6. A malformed skill file fails loudly at load time.
@@ -34,7 +34,7 @@ from capx.tactile_skills import (
 )
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-CONFIG_ROOT = REPO_ROOT / "env_configs" / "univtac"
+CONFIG_ROOT = REPO_ROOT / "env_configs" / "openvitac"
 LIBRARY_ROOT = REPO_ROOT / "capx" / "tactile_skills"
 
 LINK = re.compile(r"\[\[([^\]]+)\]\]")
@@ -301,7 +301,7 @@ def test_a_shipped_config_resolves_its_task_name() -> None:
     from capx.envs.configs.instantiate import instantiate as cfg_instantiate
     from capx.envs.configs.loader import DictLoader
 
-    configs = sorted(CONFIG_ROOT.glob("*/univtac_*.yaml"))
+    configs = sorted(CONFIG_ROOT.glob("*/openvitac_*.yaml"))
     assert len(configs) >= 30, len(configs)  # a broken glob must not pass
 
     for cfg_path in configs:
@@ -314,7 +314,7 @@ def test_a_shipped_config_resolves_its_task_name() -> None:
 
 
 def test_a_task_outside_the_taxonomy_gets_nothing() -> None:
-    """Default-on means every UniVTAC task, not every task in the framework."""
+    """Default-on means every OpenViTac task, not every task in the framework."""
     assert _StubTask("libero_90")._tactile_skill_block() == ""
     assert _StubTask("")._tactile_skill_block() == ""
 
@@ -470,7 +470,7 @@ def test_the_only_hook_override_is_the_perception_bulb_variant() -> None:
 
     declared = {}
     for mod in pkgutil.iter_modules(tactile_tasks.__path__):
-        if not mod.name.startswith("univtac_"):
+        if not mod.name.startswith("openvitac_"):
             continue
         module = importlib.import_module(f"{tactile_tasks.__name__}.{mod.name}")
         for name, obj in vars(module).items():
@@ -478,22 +478,22 @@ def test_the_only_hook_override_is_the_perception_bulb_variant() -> None:
                 declared[name] = obj.tactile_skills
 
     assert set(declared) == {
-        "UniVTACBulbTighteningPerceptionCodeEnv",
-        "UniVTACArmShadowPianoCodeEnv",
-        "UniVTACPullOutKeyCodeEnv",
-        "UniVTACPullOutKeyPerceptionCodeEnv",
-        "UniVTACPutBottleInShelfCodeEnv",
-        "UniVTACLiftCanPerceptionCodeEnv",
+        "OpenViTacBulbTighteningPerceptionCodeEnv",
+        "OpenViTacArmShadowPianoCodeEnv",
+        "OpenViTacPullOutKeyCodeEnv",
+        "OpenViTacPullOutKeyPerceptionCodeEnv",
+        "OpenViTacPutBottleInShelfCodeEnv",
+        "OpenViTacLiftCanPerceptionCodeEnv",
     }, declared
-    assert declared["UniVTACArmShadowPianoCodeEnv"] == (
-        "piano-gel-force-band",), declared["UniVTACArmShadowPianoCodeEnv"]
+    assert declared["OpenViTacArmShadowPianoCodeEnv"] == (
+        "piano-gel-force-band",), declared["OpenViTacArmShadowPianoCodeEnv"]
     piano_block = _StubTask(
         "arm_shadow_piano", tactile_skills=("piano-gel-force-band",)
     )._tactile_skill_block()
     assert "piano-gel-force-band" in piano_block, piano_block
     assert "bulb-close-force" not in piano_block, piano_block
 
-    named = set(declared["UniVTACBulbTighteningPerceptionCodeEnv"])
+    named = set(declared["OpenViTacBulbTighteningPerceptionCodeEnv"])
     routed = {s.name for s in default_library().for_task("bulb_tightening")}
     assert named <= routed, named - routed
     assert routed - named == {"bulb-grasp-pose"}, routed - named

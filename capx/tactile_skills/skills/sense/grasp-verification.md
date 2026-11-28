@@ -9,8 +9,8 @@ channels: [depth, coincidence]
 objects: any
 evidence: Implemented in the agent-line warmup tool, which refuses to open on an occupied hand. Marker displacement is routinely one-sided on a real hold; requiring the two pads to agree rejects almost every genuine reading. During a lift the displacement relaxes under a steady grip and can jump on a single frame while the two depths stay put (blind_pick seeds 18 and 20, 2026-10-20). A single depth frame can also leave a narrow band — seed 8 (2026-10-21) held 27.5/27.1 at the close, and its 10 mm lift's returned frame failed its own 24.8-28.3/contact check; that frame is not printed, so the side is unknown.
 copies:
-  - univtac_skill/SKILL.md (control workflow, grasp protocol)
-  - docs/univtac_api_reference.md §3.9 and §5.1
+  - openvitac_skill/SKILL.md (control workflow, grasp protocol)
+  - docs/openvitac_api_reference.md §3.9 and §5.1
 ---
 
 ## How

@@ -8,7 +8,7 @@ channels: [shear, displacement, coherence]
 objects: any
 evidence: Both scalars come off the same marker field; only shear keeps a sign per axis, which is why every directional reading in the repo (weight, thread direction, jamming) is built on it.
 copies:
-  - docs/univtac_api_reference.md §3.9
+  - docs/openvitac_api_reference.md §3.9
 ---
 
 ## How

@@ -8,7 +8,7 @@ the notes the task's scorer listens for cannot drift apart.
 
 A module rather than config keys because the two processes cannot read each
 other's memory.  The server writes the draw into its TaskCfg before the task is
-built (``launch_univtac_server._build_piano_task``); the client renders the same
+built (``launch_openvitac_server._build_piano_task``); the client renders the same
 draw into the prompt and the oracle.
 
 The pool is the **white keys of C4-B4**.  The served profile uses the GelSight
@@ -31,7 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
-#: Written by ViTaForge/scripts/fit_piano_force_model.py: the frozen
+#: Written by OpenViTac/scripts/fit_piano_force_model.py: the frozen
 #: gel-image-to-force model, the press recipe that produced it and the
 #: leave-one-key-out error.  The adapter, the oracle and the task's skill are
 #: built from it; nothing fabricates the numbers.
@@ -119,17 +119,17 @@ def load_calibration() -> dict:
     proportional to the force is that tilt, spread over the image -- so the
     model is fitted on five whole-image statistics plus the pad's depth
     gradient, against the force the simulator measured at the same step
-    (``ViTaForge/scripts/piano_force_map_probe.py``).
+    (``OpenViTac/scripts/piano_force_map_probe.py``).
 
     The numbers are measurements, not constants to guess, so a missing or
     stale file is a hard error: run
-    ``ViTaForge/scripts/fit_piano_force_model.py`` and point it at
+    ``OpenViTac/scripts/fit_piano_force_model.py`` and point it at
     ``capx/serving/piano_gel_calibration.json``.
     """
     if not CALIBRATION_FILE.is_file():
         raise FileNotFoundError(
             f"No piano force calibration at {CALIBRATION_FILE}. Run "
-            "ViTaForge/scripts/fit_piano_force_model.py against a force map "
+            "OpenViTac/scripts/fit_piano_force_model.py against a force map "
             "collected with the tactile Isaac environment."
         )
     data = json.loads(CALIBRATION_FILE.read_text())
@@ -138,7 +138,7 @@ def load_calibration() -> dict:
             f"{CALIBRATION_FILE}: format {data.get('format')!r}, expected "
             f"{CALIBRATION_FORMAT!r}. The palm-offset calibration was measured "
             "against a gel mount that never touched the key; re-run "
-            "ViTaForge/scripts/fit_piano_force_model.py."
+            "OpenViTac/scripts/fit_piano_force_model.py."
         )
     model = data.get("model", {})
     for field in ("median", "iqr", "weight"):

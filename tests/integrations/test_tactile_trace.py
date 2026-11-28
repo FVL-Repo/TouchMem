@@ -3,7 +3,7 @@
 The trace is a side channel: off unless ``CAPX_TACTILE_TRACE`` names a path,
 and never allowed to raise into a caller that is holding an arm.  Both
 halves are covered here — the row writer on its own, and the two places in
-:class:`UniVTACTactileApi` that call it (motion POSTs and ``/tactile``).
+:class:`OpenViTacTactileApi` that call it (motion POSTs and ``/tactile``).
 
 No server, no simulator: the HTTP layer is stubbed below ``_post``/``_get``
 so the real recording call is exercised.
@@ -20,7 +20,7 @@ from unittest import mock
 import pytest
 
 from capx.integrations.tactile import trace
-from capx.integrations.tactile.univtac_api import _MOTION_TACTILE_FIELDS, UniVTACTactileApi
+from capx.integrations.tactile.openvitac_api import _MOTION_TACTILE_FIELDS, OpenViTacTactileApi
 
 
 def _rows(path) -> list[dict]:
@@ -182,8 +182,8 @@ def test_a_restart_is_a_new_run_not_more_of_the_same_one():
 # ---------------------------------------------------------------------------
 
 
-def _client() -> UniVTACTactileApi:
-    return UniVTACTactileApi(object(), server_url="http://test:8120")
+def _client() -> OpenViTacTactileApi:
+    return OpenViTacTactileApi(object(), server_url="http://test:8120")
 
 
 def _response(payload: dict) -> mock.Mock:
@@ -198,7 +198,7 @@ def test_refused_motion_still_records_its_tactile_state(monkeypatch, tmp_path):
     monkeypatch.setenv(trace.ENV_VAR, str(target))
     api = _client()
     payload = {"success": False, "message": "gripper blocked", "tactile": _readings()}
-    with mock.patch("capx.integrations.tactile.univtac_api.requests.post",
+    with mock.patch("capx.integrations.tactile.openvitac_api.requests.post",
                     return_value=_response(payload)):
         with pytest.raises(RuntimeError, match="gripper blocked"):
             api._post("/close_gripper", {"position": 0.6})
@@ -214,7 +214,7 @@ def test_motion_without_tactile_payload_writes_nothing(monkeypatch, tmp_path):
     target = tmp_path / "t.jsonl"
     monkeypatch.setenv(trace.ENV_VAR, str(target))
     api = _client()
-    with mock.patch("capx.integrations.tactile.univtac_api.requests.post",
+    with mock.patch("capx.integrations.tactile.openvitac_api.requests.post",
                     return_value=_response({"success": True})):
         api._post("/reset")
     assert not target.exists()
@@ -224,7 +224,7 @@ def test_get_tactile_data_records_a_row_and_prints_every_scalar(monkeypatch, tmp
     target = tmp_path / "t.jsonl"
     monkeypatch.setenv(trace.ENV_VAR, str(target))
     api = _client()
-    with mock.patch("capx.integrations.tactile.univtac_api.requests.get",
+    with mock.patch("capx.integrations.tactile.openvitac_api.requests.get",
                     return_value=_response(_readings())):
         api.get_tactile_data()
     row = _rows(target)[0]
@@ -244,7 +244,7 @@ def test_print_spells_out_a_missing_anisotropy(monkeypatch, tmp_path, capsys):
     # No image in the payload and no server-side value: the derived reading
     # is None, which the log must say rather than render as a plausible 0.
     del readings["left_marker_anisotropy"], readings["right_marker_anisotropy"]
-    with mock.patch("capx.integrations.tactile.univtac_api.requests.get",
+    with mock.patch("capx.integrations.tactile.openvitac_api.requests.get",
                     return_value=_response(readings)):
         api.get_tactile_data()
     line = capsys.readouterr().out

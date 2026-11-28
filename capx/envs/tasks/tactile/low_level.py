@@ -1,8 +1,8 @@
-"""Stub low-level environment for UniVTAC tasks.
+"""Stub low-level environment for OpenViTac tasks.
 
-The actual simulation runs in the UniVTAC API server process (Isaac Sim).
+The actual simulation runs in the OpenViTac API server process (Isaac Sim).
 This stub satisfies the caP-X BaseEnv interface.  ``compute_reward`` and
-``task_completed`` query the UniVTAC server over HTTP so trial results are
+``task_completed`` query the OpenViTac server over HTTP so trial results are
 meaningful.
 """
 
@@ -22,8 +22,8 @@ from capx.envs.base import BaseEnv
 _DEFAULT_SERVER = "http://127.0.0.1:8120"
 
 
-class UniVTACStubEnv(BaseEnv):
-    """Minimal BaseEnv that delegates all sim work to the UniVTAC server."""
+class OpenViTacStubEnv(BaseEnv):
+    """Minimal BaseEnv that delegates all sim work to the OpenViTac server."""
 
     def __init__(self, task_name: str = "insert_hole",
                  server_url: str | None = None):
@@ -31,7 +31,7 @@ class UniVTACStubEnv(BaseEnv):
         # high-level env routes its prompt on (`CodeExecutionEnvBase._task_name`).
         self.task_name = task_name
         self._server = server_url or os.environ.get(
-            "UNIVTAC_SERVER_URL", _DEFAULT_SERVER
+            "OPENVITAC_SERVER_URL", _DEFAULT_SERVER
         )
         self._obs: dict[str, Any] = {}
         self._last_success: bool = False
@@ -65,7 +65,7 @@ class UniVTACStubEnv(BaseEnv):
                 pass
             finally:
                 self._harness_announced = True
-        # Must stay above the server's own reset budget (launch_univtac_server
+        # Must stay above the server's own reset budget (launch_openvitac_server
         # _run_action("reset", ..., 600.0)); at equal values the two timers
         # race, and losing that race means an HTTPError, which runner.py does
         # not treat as retryable.
@@ -77,14 +77,14 @@ class UniVTACStubEnv(BaseEnv):
         r.raise_for_status()
         self._last_success = False
         return {
-            "task_prompt": f"UniVTAC {self.task_name}",
+            "task_prompt": f"OpenViTac {self.task_name}",
         }, {}
 
     def step(self, action: np.ndarray) -> tuple[dict, float, bool, bool, dict]:
         return {"task_prompt": ""}, 0.0, False, False, {}
 
     def render(self, mode: str = "rgb_array") -> np.ndarray:
-        """Fetch head camera image from UniVTAC server for VDM."""
+        """Fetch head camera image from OpenViTac server for VDM."""
         try:
             import base64 as _b64
             r = requests.get(f"{self._server}/observation", timeout=10)
@@ -105,7 +105,7 @@ class UniVTACStubEnv(BaseEnv):
         return self._obs
 
     def compute_reward(self) -> float:
-        """Query the UniVTAC server for task success."""
+        """Query the OpenViTac server for task success."""
         try:
             r = requests.get(
                 f"{self._server}/check_success", timeout=10
@@ -144,7 +144,7 @@ class UniVTACStubEnv(BaseEnv):
     def dt(self) -> float:
         return 0.01
 
-    # ---- Video / rendering stubs (not used by UniVTAC) ----
+    # ---- Video / rendering stubs (not used by OpenViTac) ----
 
     def enable_video_capture(
         self, enabled: bool = True, *, clear: bool = True, wrist_camera: bool = False
@@ -152,7 +152,7 @@ class UniVTACStubEnv(BaseEnv):
         pass
 
     def get_video_frames(self, clear: bool = True) -> list[np.ndarray]:
-        """Fetch captured frames from the UniVTAC server."""
+        """Fetch captured frames from the OpenViTac server."""
         try:
             r = requests.get(
                 f"{self._server}/video_frames", timeout=30

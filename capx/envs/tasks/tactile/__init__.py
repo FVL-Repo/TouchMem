@@ -1,39 +1,39 @@
-from .univtac_arm_shadow_piano import UniVTACArmShadowPianoCodeEnv
-from .univtac_blind_pick import UniVTACBlindPickCodeEnv
-from .univtac_blind_pick_balls import UniVTACBlindPickBallsCodeEnv
-from .univtac_bulb_tightening import UniVTACBulbTighteningCodeEnv
-from .univtac_can_empty_select import UniVTACCanEmptySelectCodeEnv
-from .univtac_grasp_classify import UniVTACGraspClassifyCodeEnv
-from .univtac_hardness_classify import UniVTACHardnessClassifyCodeEnv
-from .univtac_insert_hdmi import UniVTACInsertHDMICodeEnv
-from .univtac_insert_hole import UniVTACInsertHoleCodeEnv
-from .univtac_insert_tube import UniVTACInsertTubeCodeEnv
-from .univtac_lift_bottle import UniVTACLiftBottleCodeEnv
-from .univtac_lift_can import UniVTACLiftCanCodeEnv
-from .univtac_pull_out_key import UniVTACPullOutKeyCodeEnv
-from .univtac_put_bottle_in_shelf import UniVTACPutBottleInShelfCodeEnv
-from .univtac_tactile_memory_match import UniVTACTactileMemoryMatchCodeEnv
-from .univtac_tension_strap import UniVTACTensionStrapCodeEnv
-from .univtac_weight_classify import UniVTACWeightClassifyCodeEnv
-from .univtac_wipe_vase import UniVTACWipeVaseCodeEnv
+from .openvitac_arm_shadow_piano import OpenViTacArmShadowPianoCodeEnv
+from .openvitac_blind_pick import OpenViTacBlindPickCodeEnv
+from .openvitac_blind_pick_balls import OpenViTacBlindPickBallsCodeEnv
+from .openvitac_bulb_tightening import OpenViTacBulbTighteningCodeEnv
+from .openvitac_can_empty_select import OpenViTacCanEmptySelectCodeEnv
+from .openvitac_grasp_classify import OpenViTacGraspClassifyCodeEnv
+from .openvitac_hardness_classify import OpenViTacHardnessClassifyCodeEnv
+from .openvitac_insert_hdmi import OpenViTacInsertHDMICodeEnv
+from .openvitac_insert_hole import OpenViTacInsertHoleCodeEnv
+from .openvitac_insert_tube import OpenViTacInsertTubeCodeEnv
+from .openvitac_lift_bottle import OpenViTacLiftBottleCodeEnv
+from .openvitac_lift_can import OpenViTacLiftCanCodeEnv
+from .openvitac_pull_out_key import OpenViTacPullOutKeyCodeEnv
+from .openvitac_put_bottle_in_shelf import OpenViTacPutBottleInShelfCodeEnv
+from .openvitac_tactile_memory_match import OpenViTacTactileMemoryMatchCodeEnv
+from .openvitac_tension_strap import OpenViTacTensionStrapCodeEnv
+from .openvitac_weight_classify import OpenViTacWeightClassifyCodeEnv
+from .openvitac_wipe_vase import OpenViTacWipeVaseCodeEnv
 
 __all__ = [
-    "UniVTACBulbTighteningCodeEnv",
-    "UniVTACCanEmptySelectCodeEnv",
-    "UniVTACInsertHoleCodeEnv",
-    "UniVTACInsertTubeCodeEnv",
-    "UniVTACInsertHDMICodeEnv",
-    "UniVTACLiftBottleCodeEnv",
-    "UniVTACLiftCanCodeEnv",
-    "UniVTACPullOutKeyCodeEnv",
-    "UniVTACPutBottleInShelfCodeEnv",
-    "UniVTACGraspClassifyCodeEnv",
-    "UniVTACTactileMemoryMatchCodeEnv",
-    "UniVTACWeightClassifyCodeEnv",
-    "UniVTACHardnessClassifyCodeEnv",
-    "UniVTACWipeVaseCodeEnv",
-    "UniVTACBlindPickCodeEnv",
-    "UniVTACBlindPickBallsCodeEnv",
-    "UniVTACTensionStrapCodeEnv",
-    "UniVTACArmShadowPianoCodeEnv",
+    "OpenViTacBulbTighteningCodeEnv",
+    "OpenViTacCanEmptySelectCodeEnv",
+    "OpenViTacInsertHoleCodeEnv",
+    "OpenViTacInsertTubeCodeEnv",
+    "OpenViTacInsertHDMICodeEnv",
+    "OpenViTacLiftBottleCodeEnv",
+    "OpenViTacLiftCanCodeEnv",
+    "OpenViTacPullOutKeyCodeEnv",
+    "OpenViTacPutBottleInShelfCodeEnv",
+    "OpenViTacGraspClassifyCodeEnv",
+    "OpenViTacTactileMemoryMatchCodeEnv",
+    "OpenViTacWeightClassifyCodeEnv",
+    "OpenViTacHardnessClassifyCodeEnv",
+    "OpenViTacWipeVaseCodeEnv",
+    "OpenViTacBlindPickCodeEnv",
+    "OpenViTacBlindPickBallsCodeEnv",
+    "OpenViTacTensionStrapCodeEnv",
+    "OpenViTacArmShadowPianoCodeEnv",
 ]

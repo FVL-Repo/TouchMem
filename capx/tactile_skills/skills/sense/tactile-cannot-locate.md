@@ -11,7 +11,7 @@ channels: [depth, coincidence]
 objects: any
 evidence: Both pads return to the 34 mm far plane whether the object was released onto a surface or lost mid-carry, so the depth field cannot separate the two outcomes; the images and the object pose can.
 copies:
-  - univtac_skill/SKILL.md (resolution matching)
+  - openvitac_skill/SKILL.md (resolution matching)
 ---
 
 ## How

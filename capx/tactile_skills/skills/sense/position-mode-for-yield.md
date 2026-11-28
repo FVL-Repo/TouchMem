@@ -8,7 +8,7 @@ channels: [depth]
 objects: compliant objects, whose jaws bottom out at ~26.5 mm
 evidence: A firmer force_threshold on a compliant object is a target the servo can never reach, so with adaptation on it keeps pushing, the jaws bottom out, and the sign of the reading reverses.
 copies:
-  - docs/univtac_api_reference.md §3.4
+  - docs/openvitac_api_reference.md §3.4
 ---
 
 ## How

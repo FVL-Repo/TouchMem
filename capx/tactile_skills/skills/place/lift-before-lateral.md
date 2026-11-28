@@ -8,8 +8,8 @@ channels: []
 objects: any
 evidence: Standard practice across the manipulation tasks; the sideways move while the object is still supported tips it rather than sliding it.
 copies:
-  - docs/univtac_api_reference.md §3.4
-  - univtac_skill/SKILL.md
+  - docs/openvitac_api_reference.md §3.4
+  - openvitac_skill/SKILL.md
 ---
 
 ## How

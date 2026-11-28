@@ -7,13 +7,13 @@ No GPU, no simulator.  Three layers are covered:
      decision and the digest summary.
   2. Server-adjacent (no sim): pydantic models — StopOn / MoveReflexive
      request+response, TactileResponse shear fields.
-  3. Client mapping (univtac_api): move_reflexive / get_tactile_image wire
+  3. Client mapping (openvitac_api): move_reflexive / get_tactile_image wire
      shapes via stubbed _post/_get.
   4. Hook lifecycle (no sim): _install_reflex/_uninstall_reflex on a
      duck-typed fake task — save/restore of _step_callback, the set_arm
      freeze patch, error latching.
 
-Importing launch_univtac_server runs its module-level setup (FastAPI app,
+Importing launch_openvitac_server runs its module-level setup (FastAPI app,
 the end="\\r" print filter, the EpisodeRecorder instance); none of it
 touches Isaac Sim, and no test here calls a simulation function.
 """
@@ -32,13 +32,13 @@ import torch
 from PIL import Image
 from pydantic import ValidationError
 
-from capx.integrations.tactile.univtac_api import (
-    UniVTACTactileApi,
+from capx.integrations.tactile.openvitac_api import (
+    OpenViTacTactileApi,
     _MOTION_TACTILE_FIELDS,
     _marker_anisotropy,
     _trim_motion_tactile,
 )
-from capx.serving import launch_univtac_server as S
+from capx.serving import launch_openvitac_server as S
 from capx.serving import tactile_reflex as tr
 
 FAR_PLANE = tr.DEFAULT_THRESHOLDS["far_plane_mm"]
@@ -352,8 +352,8 @@ def test_tactile_response_accepts_shear_fields():
 # Client mapping (stubbed _post / _get)
 # ---------------------------------------------------------------------------
 
-def _make_client() -> UniVTACTactileApi:
-    return UniVTACTactileApi(object(), server_url="http://test:8120")
+def _make_client() -> OpenViTacTactileApi:
+    return OpenViTacTactileApi(object(), server_url="http://test:8120")
 
 
 def test_move_reflexive_posts_body_and_returns_scalars_not_images():
@@ -497,7 +497,7 @@ def test_move_reflexive_raises_on_falsy_success():
             return {"success": False, "message": "Motion planning failed"}
 
     api = _make_client()
-    with mock.patch("capx.integrations.tactile.univtac_api.requests.post",
+    with mock.patch("capx.integrations.tactile.openvitac_api.requests.post",
                     return_value=_FakeResp()):
         with pytest.raises(RuntimeError, match="Motion failed"):
             api.move_reflexive(dz=-0.005)

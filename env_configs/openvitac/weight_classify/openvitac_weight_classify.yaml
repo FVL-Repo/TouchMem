@@ -1,0 +1,37 @@
+# OpenViTac: weight_classify
+# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/weight_classify/openvitac_weight_classify.yaml
+#
+# The server must be started BEFORE this, on the same port:
+#   bash scripts/launch_openvitac_server.sh weight_classify 8120 2 0
+# (weight_classify lives in the OpenViTac repo, not OpenViTac — the server
+# picks the backing root from its task registry.)
+
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_weight_classify.OpenViTacWeightClassifyCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/weight_classify/low_level_weight_classify.yaml
+    privileged: false
+    apis:
+      - OpenViTacTactileApi
+
+# Informational only: OpenViTacStubEnv hard-codes 127.0.0.1:8120, and the server
+# must already be listening (a free port here would spawn a child that fails
+# instantly and stall the run for 120 s).
+api_servers:
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: weight_classify
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/openvitac_weight_classify
+
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+trials: 5
+resume_idx: 1
+num_workers: 1

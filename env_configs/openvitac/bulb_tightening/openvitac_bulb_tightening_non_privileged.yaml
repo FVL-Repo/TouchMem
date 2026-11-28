@@ -1,0 +1,91 @@
+# OpenViTac: bulb_tightening (non-privileged / SAM3 perception)
+# Usage:
+#   bash scripts/launch_sam3_server.sh 1 8114
+#   bash scripts/launch_openvitac_server.sh bulb_tightening 8120 0 <seed>
+#   uv run --offline capx/envs/launch.py --config-path env_configs/openvitac/bulb_tightening/openvitac_bulb_tightening_non_privileged.yaml
+#
+# Notes:
+# - One server process serves one seed (seed == trial id).
+# - Do not run with --use-oracle-code (oracle assumes privileged sample_grasp_pose).
+exec_alarm_seconds: 10500
+
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_bulb_tightening.OpenViTacBulbTighteningPerceptionCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/bulb_tightening/low_level_bulb_tightening.yaml
+    privileged: false
+    apis:
+      - OpenViTacPerceptionApi
+
+    prompt: |
+      You are controlling a Franka Emika robot with GelSight Mini tactile sensors
+      on both fingertips. The API is described below.
+
+      Goal: screw the light_bulb into its socket until it is all the way in.
+
+      Object poses come from the camera here, not from the simulator.
+      get_object_pose("light bulb") segments the bulb and answers with the
+      centroid of the pixels it saw. Localize with that exact phrase; a query
+      that finds nothing plausible raises, so wrap it in try/except and re-query
+      rather than letting one bad frame end the run.
+
+      Grasping is the one thing the camera cannot do alone. The pads close
+      around the globe at its widest, and the wrist that puts them there stands
+      0.226 m above the table; the bulb's bottom face is hidden inside the
+      socket, so take that height from these numbers and not from the pixels.
+      Take the wrist orientation from sample_grasp_pose("light_bulb") - on this
+      line its position is the hand's own parked pose, so use the quaternion
+      only - and the bulb's x, y from the perception query; reach that pose in a
+      single goto_pose with the approach offset on the call, then
+      close_gripper(force_threshold=27.2). A camera z far from 0.07-0.13 m means
+      the mask caught the socket or the arm, and its x, y are wrong with it.
+
+      The bulb starts already threaded into its socket, and it is a thread:
+      turning is the only thing that takes it deeper. Pushing it down does not
+      move it - the push is taken by the glass and the pads instead, and it stays
+      there.
+
+      The fingertips are the instrument, not a safety net. The bulb is smooth
+      glass and the pads are the only thing that touches it, so every question
+      this task asks is answerable from them, and that is where the answers
+      should come from:
+
+      - Which way is in. Take the direction from separate legs; how long each leg
+        must be, and how far apart they have to come before you believe them, are
+        in the tactile skills at the end of this prompt.
+      - How fast to descend. The lead is not given either, and it varies with the
+        bulb, so it has to be measured rather than assumed - and the pads are what
+        measure it. The skills below give the method.
+      - Whether it is in. The seat is a reading, not a count of turns, and the
+        skills below say when it can be believed.
+
+      The wrist runs out of range soon after a third of a turn, so a full
+      insertion is several segments with the hand re-set in between. Going past
+      that range is refused outright and is not recoverable within the episode,
+      so keep the segments well short of it; the skills below give the reset
+      sequence and say when to stop re-setting.
+
+      The job is done the moment the bulb is all the way in: there is nothing to
+      submit and nothing to hold at the end, so stop turning there and let the
+      episode be scored on the bulb.
+
+      Write ONLY executable Python code (no code fences). Import numpy if needed.
+
+api_servers:
+  - _target_: capx.serving.launch_sam3_server.main
+    device: cuda
+    port: 8114
+    host: 127.0.0.1
+
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: bulb_tightening
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/openvitac_bulb_tightening_non_privileged
+
+trials: 15
+resume_idx: 15
+num_workers: 1  # Isaac Sim is not parallel-safe

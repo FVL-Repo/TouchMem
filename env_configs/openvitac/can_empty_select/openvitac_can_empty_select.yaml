@@ -1,0 +1,30 @@
+# OpenViTac: can_empty_select
+# Usage:
+#   bash scripts/launch_openvitac_server.sh can_empty_select 8120 <gpu> 0
+#   uv run capx/envs/launch.py --config-path env_configs/openvitac/can_empty_select/openvitac_can_empty_select.yaml
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_can_empty_select.OpenViTacCanEmptySelectCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/can_empty_select/low_level_can_empty_select.yaml
+    privileged: false
+    apis:
+      - OpenViTacTactileApi
+
+api_servers:
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: can_empty_select
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/openvitac_can_empty_select
+
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+trials: 5
+resume_idx: 1
+num_workers: 1  # Isaac Sim is not parallel-safe

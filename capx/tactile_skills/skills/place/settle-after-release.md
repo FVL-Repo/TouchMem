@@ -8,7 +8,7 @@ channels: []
 objects: any
 evidence: The opening contract is explicit that a placement is counted only once the object rests stably, which is a separate condition from the grip having released.
 copies:
-  - docs/univtac_api_reference.md §3.4
+  - docs/openvitac_api_reference.md §3.4
 ---
 
 ## How

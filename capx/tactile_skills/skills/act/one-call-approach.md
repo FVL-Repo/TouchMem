@@ -8,7 +8,7 @@ channels: []
 objects: any
 evidence: Same-seed measurement — the two-call approach lands ~1 mm from the pose, and the following close shoves the object sideways, the same drag that ruins a weight baseline.
 copies:
-  - docs/univtac_api_reference.md §3.1
+  - docs/openvitac_api_reference.md §3.1
 ---
 
 ## How

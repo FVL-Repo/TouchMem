@@ -1,0 +1,31 @@
+# OpenViTac: pull_out_key (non-privileged / SAM3 perception)
+# Usage:
+#   bash scripts/launch_sam3_server.sh 1 8114
+#   bash scripts/launch_openvitac_server.sh pull_out_key 8120 <gpu> 0
+#   uv run capx/envs/launch.py --config-path env_configs/openvitac/pull_out_key/openvitac_pull_out_key_non_privileged.yaml
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_pull_out_key.OpenViTacPullOutKeyPerceptionCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/pull_out_key/low_level_pull_out_key.yaml
+    privileged: false
+    apis:
+      - OpenViTacPerceptionApi
+
+api_servers:
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: pull_out_key
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/openvitac_pull_out_key_non_privileged_v3
+
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+trials: 5
+resume_idx: 1
+num_workers: 1  # Isaac Sim is not parallel-safe

@@ -1,0 +1,37 @@
+# OpenViTac: hardness_classify
+# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/hardness_classify/openvitac_hardness_classify.yaml
+#
+# The server must be started BEFORE this, on the same port:
+#   bash scripts/launch_openvitac_server.sh hardness_classify 8120 2 0
+# (hardness_classify lives in the OpenViTac repo, not OpenViTac — the server
+# picks the backing root from its task registry.)
+
+env:
+  _target_: capx.envs.tasks.tactile.openvitac_hardness_classify.OpenViTacHardnessClassifyCodeEnv
+  cfg:
+    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    low_level: env_configs/openvitac/hardness_classify/low_level_hardness_classify.yaml
+    privileged: false
+    apis:
+      - OpenViTacTactileApi
+
+# Informational only: OpenViTacStubEnv defaults to 127.0.0.1:8120 (override with
+# OPENVITAC_SERVER_URL), and the server must already be listening (a free port
+# here would spawn a child that fails instantly and stall the run for 120 s).
+api_servers:
+  - _target_: capx.serving.launch_openvitac_server.main
+    task: hardness_classify
+    port: 8120
+    host: 127.0.0.1
+
+record_video: true
+output_dir: ./outputs/openvitac_hardness_classify
+
+use_visual_feedback: true
+use_img_differencing: true
+visual_differencing_model: gpt-6-astra
+visual_differencing_model_server_url: http://127.0.0.1:8112/chat/completions
+
+trials: 5
+resume_idx: 1
+num_workers: 1

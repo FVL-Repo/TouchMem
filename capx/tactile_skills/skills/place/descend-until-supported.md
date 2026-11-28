@@ -8,8 +8,8 @@ channels: [depth]
 objects: any
 evidence: The held object's height is the only thing that answers "is it supported"; a slow press compresses the gel rather than shearing it, so the tactile slip channel stays quiet the whole way down.
 copies:
-  - docs/univtac_api_reference.md §3.4
-  - univtac_skill/SKILL.md
+  - docs/openvitac_api_reference.md §3.4
+  - openvitac_skill/SKILL.md
 ---
 
 ## How
