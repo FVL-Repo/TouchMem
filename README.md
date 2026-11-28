@@ -16,12 +16,12 @@
 
 Existing embodied coding agents rely primarily on vision and raw execution logs, struggling in contact-rich manipulation where high-dimensional touch signals are hard to parse in code and naive log reuse misleads generation when object properties shift.
 
-Built on [CaP-X](https://github.com/capgym/cap-x) and [OpenViTac](https://github.com/FVL-Repo/OpenViTac), **TouchMem** closes the tactile loop through three modules:
+**TouchMem** closes the tactile loop through three modules:
 
 | Module | Operation | Mechanism |
 |---|---|---|
 | **Tactile Representation** | **Acquire** | Converts raw optical tactile inputs (RGB, depth, marker flow) into a compact 7D physical feature vector per fingertip: **Normal Contact** (contact flag, depth), **Marker Motion** (displacement magnitude, directional coherence, 2D shear vector), and **Surface Texture** (anisotropy, height roughness). |
-| **Memory Compression** | **Remember** | Compresses multi-step interactions under a bounded context budget at two levels: episode-level **Contact-Event Records** (onset-to-release feature deltas) and a **Tactile Skill Library** of evidence-backed rules organized into `Sense`, `Act`, and `Place` families (`capx/tactile_skills/`). |
+| **Memory Compression** | **Remember** | Compresses multi-step interactions under a bounded context budget at two levels: episode-level **Contact-Event Records** (onset-to-release feature deltas) and a **Tactile Skill Library** of evidence-backed rules organized into `Sense`, `Act`, and `Place` families (`TouchMem/tactile_skills/`). |
 | **Memory Retrieval** | **Reuse** | Combines turn-level **situation-key lookup** over contact records with **task-level skill routing**, verifying retrieved priors against live tactile features before reusing skills or adapting code. |
 
 ---
@@ -29,12 +29,12 @@ Built on [CaP-X](https://github.com/capgym/cap-x) and [OpenViTac](https://github
 ## Repository Map
 
 ```text
-cap-x/
-├── capx/
+TouchMem/
+├── TouchMem/
 │   ├── integrations/tactile/  # Tactile, motion, perception, ball, and piano APIs
 │   ├── serving/               # OpenViTac server, fast tactile reflex loop, video/action logs
 │   ├── tactile_skills/        # 66 evidence-backed skills (sense/act/place), taxonomy, router
-│   └── envs/                  # CaP-X launcher, trial runner, and 18 tactile task wrappers
+│   └── envs/                  # TouchMem launcher, trial runner, and 18 tactile task wrappers
 ├── env_configs/openvitac/     # Task configs (single/multi-turn, VDM, no-tactile, non-privileged)
 ├── openvitac_skill/           # Interactive coding-agent surface (robo.py, SKILL.md, tools/)
 ├── scripts/                   # Server launchers, batch eval, skill ablations, video assembly
@@ -49,15 +49,15 @@ cap-x/
 ### Requirements
 
 - Ubuntu Linux with an NVIDIA GPU and a compatible driver
-- Python 3.10 and [uv](https://docs.astral.sh/uv/) (for `cap-x`)
+- Python 3.10 and [uv](https://docs.astral.sh/uv/) (for `TouchMem`)
 - Conda (for the `OpenViTac` simulation environment)
 - CUDA 12.4-compatible PyTorch, NVIDIA Isaac Sim 4.5.0, Isaac Lab 2.1.1, cuRobo, and the bundled TacEx/UIPC packages inside `OpenViTac/third_party/TacEx`
 
-### 1. Install `cap-x` (TouchMem)
+### 1. Install `TouchMem`
 
 ```bash
-git clone --recurse-submodules https://github.com/FVL-Repo/TouchMem.git cap-x
-cd cap-x
+git clone --recurse-submodules https://github.com/FVL-Repo/TouchMem.git
+cd TouchMem
 
 # Install uv if not present
 curl -LsSf https://astral.sh/uv/install.sh | sh
@@ -68,7 +68,7 @@ uv sync
 
 ### 2. Install `OpenViTac` (Simulation Backend)
 
-Clone `OpenViTac` as a sibling directory (`cap-x/../OpenViTac`), or set `OPENVITAC_ROOT` to its path, then run its automated installer:
+Clone `OpenViTac` as a sibling directory (`TouchMem/../OpenViTac`), or set `OPENVITAC_ROOT` to its path, then run its automated installer:
 
 ```bash
 cd ..
@@ -83,7 +83,7 @@ conda activate OpenViTac
 
 The installer creates the `OpenViTac` conda environment with Isaac Sim, Isaac Lab, cuRobo, TacEx, and libuipc (do not replace the bundled TacEx/UIPC with the public release).
 
-> Upstream CaP-X simulator extras (`robosuite`, `libero`, `b1k`, `verl`, `contactgraspnet`, `curobo`) remain supported; see [docs/libero-tasks.md](docs/libero-tasks.md), [docs/behavior-tasks.md](docs/behavior-tasks.md), and [docs/rl-training.md](docs/rl-training.md).
+> Upstream TouchMem simulator extras (`robosuite`, `libero`, `b1k`, `verl`, `contactgraspnet`, `curobo`) remain supported; see [docs/libero-tasks.md](docs/libero-tasks.md), [docs/behavior-tasks.md](docs/behavior-tasks.md), and [docs/rl-training.md](docs/rl-training.md).
 
 ---
 
@@ -98,7 +98,7 @@ bash scripts/launch_openvitac_server.sh weight_classify 8120 0
 
 # Terminal 2 (optional): OpenRouter LLM proxy
 echo "sk-or-v1-your-key-here" > .openrouterkey
-./.venv/bin/python3 capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110
+./.venv/bin/python3 TouchMem/serving/openrouter_server.py --key-file .openrouterkey --port 8110
 
 # Terminal 3 (only for non-privileged SAM3 configs or interactive agent mode)
 bash scripts/launch_sam3_server.sh 1 8114
@@ -108,7 +108,7 @@ bash scripts/launch_sam3_server.sh 1 8114
 
 ```bash
 # Single task evaluation
-./.venv/bin/python3 capx/envs/launch.py \
+./.venv/bin/python3 TouchMem/envs/launch.py \
     --config-path env_configs/openvitac/weight_classify/openvitac_weight_classify.yaml \
     --model "openrouter/deepseek/deepseek-v4-pro" \
     --total-trials 10
@@ -150,25 +150,7 @@ To let an interactive coding agent (Claude Code, Codex, Cursor) control the robo
 
 ---
 
-## Acknowledgement
-
-TouchMem is built upon the [CaP-X](https://github.com/capgym/cap-x) coding-agent framework and the [OpenViTac](https://github.com/FVL-Repo/OpenViTac) / [UniVTAC](https://github.com/univtac/UniVTAC) visuo-tactile simulation platforms. We thank their authors for open-sourcing these foundations.
-
-```bibtex
-@article{fu2026capx,
-  title   = {{CaP-X}: A Framework for Benchmarking and Improving Coding Agents for Robot Manipulation},
-  author  = {Fu, Letian and Yu, Justin and El-Refai, Karim and Kou, Ethan and Xue, Haoru and Huang, Huang and Xiao, Wenli and Wang, Guanzhi and Niu, Dantong and Li, Fei-Fei and Shi, Guanya and Wu, Jiajun and Sastry, Shankar and Zhu, Yuke and Goldberg, Ken and Fan, Linxi},
-  journal = {arXiv preprint arXiv:2603.22435},
-  year    = {2026}
-}
-
-@article{wu2026openvitac,
-  title   = {OpenViTac: Learning and Benchmarking Visuo-Tactile Policies in a Unified Sim-and-Real Framework},
-  author  = {Wu, Yifan and Li, Qin and Min, Nan and Zhong, Guojin and Zhao, Haoyu and Li, Zhiyuan and Xu, Houze and Xu, Shengqi and Lin, Xingyao and Diao, Zijie and Liu, Zhaoxiang and Lian, Shiguo and Lu, Shunlin and Zhao, Shihao and Ye, Ziyi and Wu, Zuxuan and Jiang, Yu-Gang},
-  journal = {arXiv preprint arXiv:2610.10384},
-  year    = {2026}
-}
-```
+## Citation
 
 ## License
 

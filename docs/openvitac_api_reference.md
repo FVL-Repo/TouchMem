@@ -1,8 +1,8 @@
 # OpenViTac API Reference
 
-Robot control and tactile sensing API backed by `capx/serving/launch_openvitac_server.py`. All three API classes share the same simulation server and differ only in **exposed functions** and **pose source** (ground truth vs. camera perception).
+Robot control and tactile sensing API backed by `TouchMem/serving/launch_openvitac_server.py`. All three API classes share the same simulation server and differ only in **exposed functions** and **pose source** (ground truth vs. camera perception).
 
-> **Visibility rule**: LLMs in caP-X eval only see and can call methods registered in `functions()`. Methods marked **agent-only** are bound directly by `openvitac_skill/robo.py` and are hidden from eval LLMs.
+> **Visibility rule**: LLMs in TouchMem eval only see and can call methods registered in `functions()`. Methods marked **agent-only** are bound directly by `openvitac_skill/robo.py` and are hidden from eval LLMs.
 
 ---
 
@@ -36,7 +36,7 @@ Robot control and tactile sensing API backed by `capx/serving/launch_openvitac_s
 
 | | `OpenViTacTactileApi` | `OpenViTacMotionApi` | `OpenViTacPerceptionApi` |
 |---|---|---|---|
-| **File** | `capx/integrations/tactile/openvitac_api.py` | `openvitac_motion_api.py` | `openvitac_perception_api.py` |
+| **File** | `TouchMem/integrations/tactile/openvitac_api.py` | `openvitac_motion_api.py` | `openvitac_perception_api.py` |
 | **Role** | Standard tactile + motion (privileged) | Motion-only ablation (no tactile) | Non-privileged SAM3 perception |
 | **Motion return** | Tactile `dict` | `None` | Tactile `dict` (inherited) |
 | **Gripper control** | Adaptive tactile force/position control | Position-only close; no `position`/`adaptive` args | Adaptive (inherited) |
@@ -247,7 +247,7 @@ move_reflexive(dx=0, dy=0, dz=0, drx=0, dry=0, drz=0,
 
 Executes an incremental move (same limits as `move_delta`) while evaluating tactile stop conditions at **every simulation step** on the server. Freezes the arm immediately on the first triggered condition and returns an event digest. See [openvitac_tactile_reflex_architecture.md](openvitac_tactile_reflex_architecture.md) for architecture details.
 
-**`stop_on` conditions** (OR-combined; omitted keys disabled; defaults from `capx/serving/tactile_reflex.py:DEFAULT_THRESHOLDS`):
+**`stop_on` conditions** (OR-combined; omitted keys disabled; defaults from `TouchMem/serving/tactile_reflex.py:DEFAULT_THRESHOLDS`):
 
 | Key | Default | Trigger Condition |
 |---|---|---|

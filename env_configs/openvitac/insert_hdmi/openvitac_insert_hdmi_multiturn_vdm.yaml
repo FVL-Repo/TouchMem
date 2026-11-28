@@ -1,8 +1,8 @@
 # OpenViTac: insert_hdmi (multi-turn + VDM + tactile)
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_insert_hdmi.OpenViTacInsertHDMICodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_insert_hdmi.OpenViTacInsertHDMICodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/insert_hdmi/low_level_insert_hdmi.yaml
     privileged: false
     apis:
@@ -28,7 +28,7 @@ env:
       - The word 'FINISH' if the task appears to be complete
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: insert_hdmi
     port: 8120
     host: 127.0.0.1

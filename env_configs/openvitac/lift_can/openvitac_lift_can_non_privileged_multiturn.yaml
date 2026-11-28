@@ -2,11 +2,11 @@
 # Usage:
 #   bash scripts/launch_sam3_server.sh 1 8114
 #   bash scripts/launch_openvitac_server.sh lift_can 8120 <gpu> 0
-#   uv run capx/envs/launch.py --config-path env_configs/openvitac/lift_can/openvitac_lift_can_non_privileged_multiturn.yaml
+#   uv run TouchMem/envs/launch.py --config-path env_configs/openvitac/lift_can/openvitac_lift_can_non_privileged_multiturn.yaml
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_lift_can.OpenViTacLiftCanPerceptionCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_lift_can.OpenViTacLiftCanPerceptionCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/lift_can/low_level_lift_can.yaml
     privileged: false
     apis:
@@ -36,12 +36,12 @@ env:
       - The word 'FINISH' if the task appears to be complete.
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: lift_can
     port: 8120
     host: 127.0.0.1
 
-  - _target_: capx.serving.launch_sam3_server.main
+  - _target_: TouchMem.serving.launch_sam3_server.main
     device: cuda
     port: 8114
     host: 127.0.0.1

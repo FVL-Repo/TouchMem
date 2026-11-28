@@ -1,4 +1,4 @@
-# CaP-X Interactive Web UI
+# TouchMem Interactive Web UI
 
 A modern chat-based interface for real-time robot code execution demos.
 
@@ -36,7 +36,7 @@ A modern chat-based interface for real-time robot code execution demos.
 
 ### Backend Setup
 
-The backend is part of the CaP-X package. No additional setup needed.
+The backend is part of the TouchMem package. No additional setup needed.
 
 ### Frontend Setup
 
@@ -56,8 +56,8 @@ npm install
 ### 1. Start the Backend Server
 
 ```bash
-# From the CaP-X root directory
-uv run python -m capx.web.server --port 8200
+# From the TouchMem root directory
+uv run python -m TouchMem.web.server --port 8200
 ```
 
 ### 2. Start the Frontend Dev Server
@@ -107,7 +107,7 @@ src/
 ### Backend Structure
 
 ```
-capx/web/
+TouchMem/web/
 ├── server.py              # FastAPI app + WebSocket
 ├── models.py              # Pydantic schemas
 ├── session_manager.py     # Session tracking

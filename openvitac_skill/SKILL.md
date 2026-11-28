@@ -32,7 +32,7 @@ Your only information sources: the `openvitac_skill/` directory (this skill,
 Treat the robot and scene as a black box observed only through the API.
 
 Do **not** read, open, grep, or import anything outside `openvitac_skill/` —
-including `capx/`, `env_configs/`, `task_config/`, OpenViTac sources, logs,
+including `TouchMem/`, `env_configs/`, `task_config/`, OpenViTac sources, logs,
 or any project config/dataset. That includes ground-truth task answers
 (e.g. which texture is rough): the answer must come from your own
 observation, never from a config file. If you lack information, observe —

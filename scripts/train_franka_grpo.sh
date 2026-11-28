@@ -11,7 +11,7 @@ GROUP_SIZE=${GROUP_SIZE:-15}
 TRAIN_DATASET_SIZE=${TRAIN_DATASET_SIZE:-256}
 VAL_DATASET_SIZE=${VAL_DATASET_SIZE:-256}
 MODEL_PATH=${MODEL_PATH:-Qwen/Qwen2.5-Coder-7B-Instruct}
-DATA_ROOT=${DATA_ROOT:-$HOME/data/capx/franka}
+DATA_ROOT=${DATA_ROOT:-$HOME/data/TouchMem/franka}
 TRAIN_TEMPERATURE=${TRAIN_TEMPERATURE:-1.0}
 N_GPUS=${N_GPUS:-$(nvidia-smi -L 2>/dev/null | wc -l)}
 PYROKI_PORT=${PYROKI_PORT:-8116}
@@ -21,7 +21,7 @@ PYROKI_PORT=${PYROKI_PORT:-8116}
 # ---------------------------------------------------------------------------
 if ! python -c "import socket; s=socket.create_connection(('127.0.0.1', ${PYROKI_PORT}), timeout=1); s.close()" 2>/dev/null; then
   echo "Starting PyRoKi IK server on port ${PYROKI_PORT}..."
-  CUDA_VISIBLE_DEVICES="" python -m capx.serving.launch_pyroki_server \
+  CUDA_VISIBLE_DEVICES="" python -m TouchMem.serving.launch_pyroki_server \
     --port "${PYROKI_PORT}" --host 127.0.0.1 &
   PYROKI_PID=$!
   # Wait up to 60s for it to become ready
@@ -43,7 +43,7 @@ if [[ ! -d "${DATA_ROOT}" ]]; then
   mkdir -p "${DATA_ROOT}"
   echo "Preparing dataset..."
 
-  python -m capx.cli.prepare_verl_dataset \
+  python -m TouchMem.cli.prepare_verl_dataset \
     --output-dir "${DATA_ROOT}" \
     --train-size ${TRAIN_DATASET_SIZE} \
     --val-size ${VAL_DATASET_SIZE} \
@@ -87,11 +87,11 @@ python -m verl.trainer.main_ppo \
   actor_rollout_ref.rollout.val_kwargs.do_sample=True \
   actor_rollout_ref.ref.log_prob_micro_batch_size_per_gpu=16 \
   algorithm.use_kl_in_reward=False \
-  custom_reward_function.path=verl_agent_reward/capx_franka_reward.py \
+  custom_reward_function.path=verl_agent_reward/touchmem_franka_reward.py \
   custom_reward_function.name=compute_score \
   trainer.critic_warmup=0 \
   trainer.logger=[wandb] \
-  trainer.project_name=capx \
+  trainer.project_name=TouchMem \
   trainer.experiment_name=${ALGO}_${MODEL_PATH}_${DATA_SOURCE}_${DATE}_refactor_temperature_${TRAIN_TEMPERATURE}_group_size_${GROUP_SIZE} \
   trainer.n_gpus_per_node=${N_GPUS} \
   trainer.nnodes=1 \

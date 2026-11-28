@@ -26,7 +26,7 @@ rm -rf outputs/experiment_improved 2>/dev/null
 
 source .venv-libero/bin/activate
 MUJOCO_GL=egl TORCH_FORCE_NO_WEIGHTS_ONLY_LOAD=1 \
-python -m capx.envs.scripts.run_libero_batch \
+python -m TouchMem.envs.scripts.run_libero_batch \
     --args.suites libero_object_swap \
     --args.num-workers 2 \
     --args.total-trials 5 \

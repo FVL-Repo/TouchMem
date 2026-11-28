@@ -10,7 +10,7 @@ env/
 .env
 .openrouterkey
 .nvinferencekeys
-.capx_skills.json
+.touchmem_skills.json
 .pytest_cache/
 .ruff_cache/
 

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# CaP-X Regression Test Suite
+# TouchMem Regression Test Suite
 #
 # Usage:
 #   ./scripts/regression_test.sh              # Run both tests
@@ -55,7 +55,7 @@ run_test() {
     local tmpfile
     tmpfile=$(mktemp)
 
-    uv run --no-sync --active capx/envs/launch.py \
+    uv run --no-sync --active TouchMem/envs/launch.py \
         --config-path "$config" \
         --total-trials "$trials" \
         --num-workers "$workers" 2>&1 | tee "$tmpfile"
@@ -102,7 +102,7 @@ check_server() {
 # ---------------------------------------------------------------------------
 # Main
 # ---------------------------------------------------------------------------
-echo -e "${BOLD}CaP-X Regression Test Suite${NC}"
+echo -e "${BOLD}TouchMem Regression Test Suite${NC}"
 echo "Git: $(git rev-parse --short HEAD 2>/dev/null || echo 'unknown') ($(git diff --quiet 2>/dev/null && echo 'clean' || echo 'dirty'))"
 echo ""
 
@@ -130,11 +130,11 @@ start_if_missing() {
 
 echo "Checking and auto-launching API servers..."
 start_if_missing 8114 "SAM3" \
-    python -m capx.serving.launch_sam3_server --port 8114 --device cuda --host 127.0.0.1
+    python -m TouchMem.serving.launch_sam3_server --port 8114 --device cuda --host 127.0.0.1
 start_if_missing 8115 "GraspNet" \
-    python -m capx.serving.launch_contact_graspnet_server --port 8115 --device cuda --host 127.0.0.1
+    python -m TouchMem.serving.launch_contact_graspnet_server --port 8115 --device cuda --host 127.0.0.1
 start_if_missing 8116 "PyRoKi" \
-    python -m capx.serving.launch_pyroki_server --port 8116 --host 127.0.0.1
+    python -m TouchMem.serving.launch_pyroki_server --port 8116 --host 127.0.0.1
 
 # Check for at least one LLM proxy
 llm_ok=false
@@ -148,7 +148,7 @@ if curl -sf "http://127.0.0.1:8111/health" > /dev/null 2>&1; then
 fi
 if ! $llm_ok; then
     echo -e "  ${RED}✗${NC} No LLM proxy found (need port 8110 or 8111)"
-    echo -e "  Start one with: python capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110"
+    echo -e "  Start one with: python TouchMem/serving/openrouter_server.py --key-file .openrouterkey --port 8110"
     exit 1
 fi
 

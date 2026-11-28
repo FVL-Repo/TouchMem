@@ -13,8 +13,8 @@
 # - Seeds are trial ids (seed == trial id). Output: outputs/ablation/<task>/<model>/<arm>/
 # - `server_lifecycle` in the task config controls server management:
 #   `external` (default) reuses one server; `per_seed` restarts the server per seed.
-# - Env knobs: CAPX_SERVER_URL (default :8112), DRY_RUN=1, CAPX_SERVER_START_TIMEOUT,
-#   CAPX_WATCHDOG_GRACE.
+# - Env knobs: TOUCHMEM_SERVER_URL (default :8112), DRY_RUN=1, TOUCHMEM_SERVER_START_TIMEOUT,
+#   TOUCHMEM_WATCHDOG_GRACE.
 
 set -euo pipefail
 
@@ -24,9 +24,9 @@ ARM="${2:?$USAGE}"
 MODEL="${3:-gpt-6-astra}"
 FIRST_SEED="${4:-1}"
 LAST_SEED="${5:-1}"
-GPU="${6:-${CAPX_GPU:-0}}"
+GPU="${6:-${TOUCHMEM_GPU:-0}}"
 PORT="${7:-8120}"
-LLM_SERVER_URL="${CAPX_SERVER_URL:-http://127.0.0.1:8112/chat/completions}"
+LLM_SERVER_URL="${TOUCHMEM_SERVER_URL:-http://127.0.0.1:8112/chat/completions}"
 DRY_RUN="${DRY_RUN:-0}"
 
 cd "$(dirname "$0")/.."
@@ -42,7 +42,7 @@ export OPENVITAC_SERVER_URL="http://127.0.0.1:${PORT}"
 # Isaac Sim only sees cuda:0, so the server launcher hides the other GPUs
 # rather than selecting one; the runner-spawned server inherits this too.
 export CUDA_VISIBLE_DEVICES="$GPU"
-export CAPX_GPU="$GPU"
+export TOUCHMEM_GPU="$GPU"
 
 source scripts/_server_lifecycle.sh
 
@@ -83,7 +83,7 @@ PY
 
 launch_range() {
     local config="$1" out="$2" first="$3" last="$4" log="$5" arm="$6"
-    ./.venv/bin/python capx/envs/launch.py \
+    ./.venv/bin/python TouchMem/envs/launch.py \
         --config-path "$config" \
         --model "$MODEL" \
         --server-url "$LLM_SERVER_URL" \
@@ -117,7 +117,7 @@ run_arm() {
         echo "port:      ${PORT}"
         echo "lifecycle: ${lifecycle}"
         echo "arm:       ${arm}"
-        echo "command:   ./.venv/bin/python capx/envs/launch.py --config-path ${config} --model ${MODEL} --server-url ${LLM_SERVER_URL} --api-port ${PORT} --output-dir ${out} --tactile-skills-exclude-families ${arm} --resume-idx <seed> --total-trials <seed>"
+        echo "command:   ./.venv/bin/python TouchMem/envs/launch.py --config-path ${config} --model ${MODEL} --server-url ${LLM_SERVER_URL} --api-port ${PORT} --output-dir ${out} --tactile-skills-exclude-families ${arm} --resume-idx <seed> --total-trials <seed>"
     } > "${run_dir}/_command.txt"
 
     if [ "$lifecycle" = "per_seed" ]; then
@@ -168,7 +168,7 @@ if [ "$DRY_RUN" != "1" ]; then
         200|400|422) ;;
         *)
             echo "ERROR: $LLM_SERVER_URL did not answer as an HTTP API (curl code '$LLM_CODE')." >&2
-            echo "  Start the proxy, or point CAPX_SERVER_URL at the one running." >&2
+            echo "  Start the proxy, or point TOUCHMEM_SERVER_URL at the one running." >&2
             exit 1
             ;;
     esac

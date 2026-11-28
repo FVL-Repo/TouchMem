@@ -212,7 +212,7 @@ def _get_seg_fn():
     perception API uses for get_object_pose)."""
     global _sam3_seg_fn
     if _sam3_seg_fn is None:
-        from capx.integrations.vision.sam3 import init_sam3
+        from TouchMem.integrations.vision.sam3 import init_sam3
         _sam3_seg_fn = init_sam3()
     return _sam3_seg_fn
 

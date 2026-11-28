@@ -39,10 +39,10 @@ extrinsics_file: "configs/camera_extrinsics/your_setup.yaml"
 
 **3. Calibrate your extrinsics.** The `position` and `rpy_radians` values must match your physical camera mounting. Poor calibration will cause grasp poses to be offset from the real object locations.
 
-**4. Then run the CaP-X real experiment configs.**
+**4. Then run the TouchMem real experiment configs.**
 ```bash
 uv sync --active --extra contactgraspnet
-uv run --no-sync --active capx/envs/launch.py --config-path env_configs/real/real.yaml
+uv run --no-sync --active TouchMem/envs/launch.py --config-path env_configs/real/real.yaml
 ```
 
 Open up the interactive web UI at the provided port (defaulted to http://localhost:8200).

@@ -1,6 +1,6 @@
 # LIBERO-PRO Tasks
 
-CaP-X supports LIBERO-PRO tasks by adding additional environment configs. 
+TouchMem supports LIBERO-PRO tasks by adding additional environment configs. 
 
 ## Setup
 
@@ -16,7 +16,7 @@ uv sync --active --extra libero --extra contactgraspnet
 
 # 3. Set up an LLM proxy (needed for code generation)
 echo "sk-or-v1-your-key" > .openrouterkey
-python capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110
+python TouchMem/serving/openrouter_server.py --key-file .openrouterkey --port 8110
 ```
 
 > **Note:** The PyRoKi IK server (port 8116) is auto-started by the YAML config. No manual setup needed.
@@ -28,11 +28,11 @@ On headless servers or in non-interactive environments (CI, Docker), LIBERO need
 ```bash
 mkdir -p ~/.libero
 cat > ~/.libero/config.yaml << EOF
-assets: $(pwd)/capx/third_party/LIBERO-PRO/libero/libero/assets
-bddl_files: $(pwd)/capx/third_party/LIBERO-PRO/libero/libero/bddl_files
-benchmark_root: $(pwd)/capx/third_party/LIBERO-PRO/libero/libero
-datasets: $(pwd)/capx/third_party/LIBERO-PRO/libero/libero/../datasets
-init_states: $(pwd)/capx/third_party/LIBERO-PRO/libero/libero/init_files
+assets: $(pwd)/TouchMem/third_party/LIBERO-PRO/libero/libero/assets
+bddl_files: $(pwd)/TouchMem/third_party/LIBERO-PRO/libero/libero/bddl_files
+benchmark_root: $(pwd)/TouchMem/third_party/LIBERO-PRO/libero/libero
+datasets: $(pwd)/TouchMem/third_party/LIBERO-PRO/libero/libero/../datasets
+init_states: $(pwd)/TouchMem/third_party/LIBERO-PRO/libero/libero/init_files
 EOF
 ```
 
@@ -42,7 +42,7 @@ EOF
 
 ```bash
 source .venv-libero/bin/activate
-python capx/envs/launch.py \
+python TouchMem/envs/launch.py \
     --config-path env_configs/libero/franka_libero_spatial_0.yaml \
     --web-ui True
 ```
@@ -51,7 +51,7 @@ python capx/envs/launch.py \
 
 ```bash
 source .venv-libero/bin/activate
-python capx/envs/launch.py \
+python TouchMem/envs/launch.py \
     --config-path env_configs/libero/franka_libero_spatial_0.yaml \
     --total-trials 10
 ```
@@ -62,7 +62,7 @@ Each LIBERO task is specified by a **suite name** and **task index**. The YAML c
 
 ```
 low_level:
-  _target_: capx.envs.simulators.libero.FrankaLiberoEnv
+  _target_: TouchMem.envs.simulators.libero.FrankaLiberoEnv
   suite_name: <suite_name>
   task_id: <task_id>
 ```
@@ -71,7 +71,7 @@ For example, to run `libero_goal` task 2 ("put the wine bottle on top of the cab
 
 ```yaml
 low_level:
-  _target_: capx.envs.simulators.libero.FrankaLiberoEnv
+  _target_: TouchMem.envs.simulators.libero.FrankaLiberoEnv
   suite_name: libero_goal
   task_id: 2
 ```
@@ -152,7 +152,7 @@ Then edit `suite_name` and `task_id` in the new file:
 
 ```yaml
 low_level:
-  _target_: capx.envs.simulators.libero.FrankaLiberoEnv
+  _target_: TouchMem.envs.simulators.libero.FrankaLiberoEnv
   suite_name: libero_goal
   task_id: 5
 ```
@@ -163,11 +163,11 @@ The task prompt is automatically populated from LIBERO's task language descripti
 
 ```yaml
 env:
-  _target_: capx.envs.tasks.franka.franka_libero_env.FrankaLiberoCodeEnv
+  _target_: TouchMem.envs.tasks.franka.franka_libero_env.FrankaLiberoCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level:
-      _target_: capx.envs.simulators.libero.FrankaLiberoEnv
+      _target_: TouchMem.envs.simulators.libero.FrankaLiberoEnv
       suite_name: libero_goal
       task_id: 5
     privileged: true                                       # true = ground-truth state
@@ -189,7 +189,7 @@ env:
 | `FrankaLiberoApiReducedSkillLibrary` | Low-level abstractions for perception and control functions + extra utility functions from automatically synthesized skill library (requires servers) |
 
 ## Using CuRobo
-To use CuRobo uncomment the following functions in the API you want to use (i.e. `capx/integrations/franka/libero.py`, `capx/integrations/franka/libero_reduced.py`).
+To use CuRobo uncomment the following functions in the API you want to use (i.e. `TouchMem/integrations/franka/libero.py`, `TouchMem/integrations/franka/libero_reduced.py`).
 
 ```python
 def functions(self) -> dict[str, Any]:

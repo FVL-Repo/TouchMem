@@ -5,7 +5,7 @@ LLM code-generation benchmark on 18 contact-rich tactile manipulation tasks (`en
 ## Architecture
 
 ```
-LLM -> caP-X Launcher -> OpenViTac Server (Isaac Sim + GelSight + cuRobo IK)
+LLM -> TouchMem Launcher -> OpenViTac Server (Isaac Sim + GelSight + cuRobo IK)
   ^                       |
   +---- stdout/stderr ----+  (multi-turn feedback)
 ```
@@ -14,7 +14,7 @@ The OpenViTac Server is self-contained (simulation, perception, IK, and tactile 
 
 ## Prerequisites
 
-1. Clone the OpenViTac repository as a sibling directory (`cap-x/../OpenViTac`), or set `OPENVITAC_ROOT` to its path:
+1. Clone the OpenViTac repository as a sibling directory (`TouchMem/../OpenViTac`), or set `OPENVITAC_ROOT` to its path:
    ```bash
    git clone --branch tactile-memory-tasks https://github.com/Apiecehann/OpenTacBench.git OpenViTac
    ```
@@ -26,7 +26,7 @@ The OpenViTac Server is self-contained (simulation, perception, IK, and tactile 
 
 ```bash
 conda activate OpenViTac
-cd <cap-x-root>
+cd <TouchMem-root>
 bash scripts/launch_openvitac_server.sh <task> 8120 0
 ```
 
@@ -35,7 +35,7 @@ Available tasks (18): `arm_shadow_piano`, `blind_pick`, `blind_pick_balls`, `bul
 ### 2. OpenRouter Server (optional)
 
 ```bash
-./.venv/bin/python3 capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110
+./.venv/bin/python3 TouchMem/serving/openrouter_server.py --key-file .openrouterkey --port 8110
 ```
 
 ## Configuration Variants
@@ -67,24 +67,24 @@ MODEL="openrouter/deepseek/deepseek-v4-pro"
 TASK=lift_can
 
 # Single-turn + Tactile
-./.venv/bin/python3 capx/envs/launch.py \
+./.venv/bin/python3 TouchMem/envs/launch.py \
     --config-path env_configs/openvitac/$TASK/openvitac_${TASK}.yaml \
     --model "$MODEL" --total-trials 10
 
 # Multi-turn + Tactile
-./.venv/bin/python3 capx/envs/launch.py \
+./.venv/bin/python3 TouchMem/envs/launch.py \
     --config-path env_configs/openvitac/$TASK/openvitac_${TASK}_multiturn.yaml \
     --model "$MODEL" --total-trials 10
 
 # Multi-turn + VDM + Tactile
-./.venv/bin/python3 capx/envs/launch.py \
+./.venv/bin/python3 TouchMem/envs/launch.py \
     --config-path env_configs/openvitac/$TASK/openvitac_${TASK}_multiturn_vdm.yaml \
     --model "$MODEL" \
     --visual-differencing-model "openrouter/qwen/qwen3-235b-a22b" \
     --total-trials 10
 
 # Motion-only ablation (no tactile)
-./.venv/bin/python3 capx/envs/launch.py \
+./.venv/bin/python3 TouchMem/envs/launch.py \
     --config-path env_configs/openvitac/$TASK/openvitac_${TASK}_no_tactile.yaml \
     --model "$MODEL" --total-trials 10
 ```

@@ -12,7 +12,7 @@ import numpy as np
 import tyro
 from PIL import Image
 
-from capx.integrations.vision.sam3 import init_sam3
+from TouchMem.integrations.vision.sam3 import init_sam3
 
 @dataclass
 class Config:

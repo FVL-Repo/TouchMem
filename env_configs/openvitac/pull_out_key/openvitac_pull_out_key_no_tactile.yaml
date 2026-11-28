@@ -1,16 +1,16 @@
 # OpenViTac: pull_out_key (no-tactile ablation, single-turn)
-# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/pull_out_key/openvitac_pull_out_key_no_tactile.yaml
+# Usage: uv run TouchMem/envs/launch.py --config-path env_configs/openvitac/pull_out_key/openvitac_pull_out_key_no_tactile.yaml
 
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_pull_out_key.OpenViTacPullOutKeyCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_pull_out_key.OpenViTacPullOutKeyCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/pull_out_key/low_level_pull_out_key.yaml
     privileged: false
     apis:
       - OpenViTacMotionApi
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: pull_out_key
     port: 8120
     host: 127.0.0.1

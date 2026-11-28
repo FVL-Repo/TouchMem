@@ -9,8 +9,8 @@ import numpy as np
 from matplotlib.patches import Circle
 from PIL import Image
 
-from capx.integrations.vision.molmo import init_molmo
-from capx.integrations.vision.sam2 import init_sam2_point_prompt
+from TouchMem.integrations.vision.molmo import init_molmo
+from TouchMem.integrations.vision.sam2 import init_sam2_point_prompt
 
 
 def _to_numpy_mask(mask_like: Any) -> np.ndarray:

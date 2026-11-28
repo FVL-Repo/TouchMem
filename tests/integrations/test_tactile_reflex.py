@@ -2,7 +2,7 @@
 
 No GPU, no simulator.  Three layers are covered:
 
-  1. Pure module (capx.serving.tactile_reflex): feature extraction from
+  1. Pure module (TouchMem.serving.tactile_reflex): feature extraction from
      synthetic marker/depth tensors, the six event detectors, the stop
      decision and the digest summary.
   2. Server-adjacent (no sim): pydantic models — StopOn / MoveReflexive
@@ -32,14 +32,14 @@ import torch
 from PIL import Image
 from pydantic import ValidationError
 
-from capx.integrations.tactile.openvitac_api import (
+from TouchMem.integrations.tactile.openvitac_api import (
     OpenViTacTactileApi,
     _MOTION_TACTILE_FIELDS,
     _marker_anisotropy,
     _trim_motion_tactile,
 )
-from capx.serving import launch_openvitac_server as S
-from capx.serving import tactile_reflex as tr
+from TouchMem.serving import launch_openvitac_server as S
+from TouchMem.serving import tactile_reflex as tr
 
 FAR_PLANE = tr.DEFAULT_THRESHOLDS["far_plane_mm"]
 
@@ -497,7 +497,7 @@ def test_move_reflexive_raises_on_falsy_success():
             return {"success": False, "message": "Motion planning failed"}
 
     api = _make_client()
-    with mock.patch("capx.integrations.tactile.openvitac_api.requests.post",
+    with mock.patch("TouchMem.integrations.tactile.openvitac_api.requests.post",
                     return_value=_FakeResp()):
         with pytest.raises(RuntimeError, match="Motion failed"):
             api.move_reflexive(dz=-0.005)

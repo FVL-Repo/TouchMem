@@ -90,7 +90,7 @@ Override these key environment variables for training on different tasks and mod
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `MODEL_PATH` | `Qwen/Qwen2.5-Coder-7B-Instruct` | HuggingFace model ID or local path |
-| `DATA_ROOT` | `$HOME/data/capx/franka` | Output directory for dataset and checkpoints |
+| `DATA_ROOT` | `$HOME/data/TouchMem/franka` | Output directory for dataset and checkpoints |
 | `DATA_SOURCE` | `franka_pick_place_code_env` | Environment name (see [Available Tasks](#available-tasks)) |
 | `N_GPUS` | auto-detected | Number of GPUs to use |
 | `GROUP_SIZE` | `15` | GRPO group size (rollouts per prompt) |
@@ -110,7 +110,7 @@ Evaluation requires three steps: merge distributed checkpoints, serve the model,
 After training, GRPO saves FSDP-sharded checkpoints. Merge them into a standard Hugging Face format:
 
 ```bash
-# Checkpoints are saved under DATA_ROOT/checkpoints/capx/<experiment_name>/
+# Checkpoints are saved under DATA_ROOT/checkpoints/TouchMem/<experiment_name>/
 export CKPT_PATH=<path-to-global_step_N/actor>
 export TARGET_DIR=${CKPT_PATH%/actor}/hf_checkpoint
 
@@ -127,18 +127,18 @@ Launch the merged checkpoint as an OpenAI-compatible API server:
 
 ```bash
 source .venv-rl/bin/activate
-python -m capx.serving.vllm_server --model $TARGET_DIR
+python -m TouchMem.serving.vllm_server --model $TARGET_DIR
 ```
 
 The server starts on `http://localhost:8000` by default.
 
 ### 3. Run Evaluation
 
-Point the CaP-X evaluation harness at the served model. The `--model` flag must match the path passed to vLLM in step 2:
+Point the TouchMem evaluation harness at the served model. The `--model` flag must match the path passed to vLLM in step 2:
 
 ```bash
 source .venv-rl/bin/activate
-python capx/envs/launch.py \
+python TouchMem/envs/launch.py \
     --config-path env_configs/cube_lifting/franka_robosuite_cube_lifting.yaml \
     --server-url http://127.0.0.1:8000/chat/completions \
     --model $TARGET_DIR \

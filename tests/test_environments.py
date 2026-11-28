@@ -3,9 +3,9 @@
 import os 
 os.environ.setdefault("MUJOCO_GL", "egl")
 
-from capx.envs.tasks import CodeExecEnvConfig, CodeExecutionEnvBase, get_exec_env, list_exec_envs, get_config, list_configs
-from capx.envs.base import list_envs
-from capx.integrations.base_api import list_apis
+from TouchMem.envs.tasks import CodeExecEnvConfig, CodeExecutionEnvBase, get_exec_env, list_exec_envs, get_config, list_configs
+from TouchMem.envs.base import list_envs
+from TouchMem.integrations.base_api import list_apis
 import tyro
 import time
 

@@ -2,14 +2,14 @@
 # Usage:
 #   bash scripts/launch_sam3_server.sh 1 8114
 #   bash scripts/launch_openvitac_server.sh tactile_memory_match 8120 0 <seed>
-#   uv run --offline capx/envs/launch.py --config-path env_configs/openvitac/tactile_memory_match/openvitac_tactile_memory_match_non_privileged.yaml
+#   uv run --offline TouchMem/envs/launch.py --config-path env_configs/openvitac/tactile_memory_match/openvitac_tactile_memory_match_non_privileged.yaml
 #
 # Note: The `prompt:` block below overrides the class-level PROMPT in openvitac_tactile_memory_match.py.
 
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_tactile_memory_match.OpenViTacTactileMemoryMatchCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_tactile_memory_match.OpenViTacTactileMemoryMatchCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/tactile_memory_match/low_level_tactile_memory_match.yaml
     privileged: false
     apis:
@@ -493,12 +493,12 @@ env:
       print(f"Success: {check_success()}")
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: tactile_memory_match
     port: 8120
     host: 127.0.0.1
 
-  - _target_: capx.serving.launch_sam3_server.main
+  - _target_: TouchMem.serving.launch_sam3_server.main
     device: cuda
     port: 8114
     host: 127.0.0.1

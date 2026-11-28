@@ -10,7 +10,7 @@
 #
 # Prerequisites:
 #   - OpenRouter server running on port 8110
-#   - OpenViTac repo available (cap-x/../OpenViTac or $OPENVITAC_ROOT)
+#   - OpenViTac repo available (TouchMem/../OpenViTac or $OPENVITAC_ROOT)
 #   - OpenViTac conda environment available
 
 set -euo pipefail
@@ -107,7 +107,7 @@ for task in "${TASKS[@]}"; do
 
     # Run evaluation
     echo "[3/3] Running evaluation ($TRIALS trials)..." | tee -a "$RESULTS_FILE"
-    ./.venv/bin/python3 capx/envs/launch.py \
+    ./.venv/bin/python3 TouchMem/envs/launch.py \
         --config-path "env_configs/openvitac/${task}/openvitac_${task}.yaml" \
         --model "$MODEL" \
         --total-trials "$TRIALS" 2>&1 | tee -a "$RESULTS_FILE"

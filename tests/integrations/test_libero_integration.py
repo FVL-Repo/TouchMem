@@ -3,7 +3,7 @@ from __future__ import annotations
 import sys
 import types
 
-from capx.integrations import libero as lib_mod
+from TouchMem.integrations import libero as lib_mod
 
 
 class FakeEnv:

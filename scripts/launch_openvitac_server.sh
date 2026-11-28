@@ -30,7 +30,7 @@ export CUDA_VISIBLE_DEVICES="$GPU"
 source "$(dirname "$0")/_supervise.sh"
 supervise "OpenViTac server" \
     "${OPENVITAC_PYTHON:-${HOME}/miniconda3/envs/OpenViTac/bin/python}" \
-    capx/serving/launch_openvitac_server.py \
+    TouchMem/serving/launch_openvitac_server.py \
     --task "$TASK" \
     --port "$PORT" \
     --host 127.0.0.1 \

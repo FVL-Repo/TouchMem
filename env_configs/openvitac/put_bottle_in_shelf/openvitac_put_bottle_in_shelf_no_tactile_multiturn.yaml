@@ -1,10 +1,10 @@
 # OpenViTac: put_bottle_in_shelf (no-tactile ablation, multi-turn)
-# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/put_bottle_in_shelf/openvitac_put_bottle_in_shelf_no_tactile_multiturn.yaml
+# Usage: uv run TouchMem/envs/launch.py --config-path env_configs/openvitac/put_bottle_in_shelf/openvitac_put_bottle_in_shelf_no_tactile_multiturn.yaml
 
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_put_bottle_in_shelf.OpenViTacPutBottleInShelfCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_put_bottle_in_shelf.OpenViTacPutBottleInShelfCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/put_bottle_in_shelf/low_level_put_bottle_in_shelf.yaml
     privileged: false
     apis:
@@ -34,7 +34,7 @@ env:
       - The word 'FINISH' if the task appears to be complete.
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: put_bottle_in_shelf
     port: 8120
     host: 127.0.0.1

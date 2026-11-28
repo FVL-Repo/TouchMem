@@ -1,14 +1,14 @@
 [project]
-name = "capx"
+name = "TouchMem"
 version = "0.1.0"
-description = "CaP-X: Code-as-Policies eXtended with RL for V(L)A code-as-action with simulators (LIBERO/robosuite/BEHAVIOR)."
+description = "TouchMem: Improving Embodied Coding Agents with Tactile Memory"
 readme = "README.md"
 requires-python = ">=3.10, <3.13"
 license = { text = "MIT" }
 authors = [
-  { name = "CaP-X Authors" }
+  { name = "TouchMem Authors" }
 ]
-keywords = ["reinforcement-learning", "LLM", "VLM", "robotics", "VeRL", "GRPO", "PPO"]
+keywords = ["tactile memory", "Code as policy", "manipulation"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Python :: 3.12",
@@ -115,16 +115,16 @@ verl = [
 
 [tool.uv.sources]
 robosuite = [
-  { path = "capx/third_party/robosuite", extra = "robosuite", editable = true},
-  { path = "capx/third_party/libero_dependencies/robosuite", extra = "libero", editable = true },
+  { path = "TouchMem/third_party/robosuite", extra = "robosuite", editable = true},
+  { path = "TouchMem/third_party/libero_dependencies/robosuite", extra = "libero", editable = true },
 ]
 libero = [
-  { path = "capx/third_party/LIBERO-PRO", extra = "libero", editable = true},
+  { path = "TouchMem/third_party/LIBERO-PRO", extra = "libero", editable = true},
 ]
-verl = { path = "capx/third_party/verl" }
-contact_graspnet_pytorch = { path = "capx/third_party/contact_graspnet_pytorch", editable = true }
-sam3 = { path = "capx/third_party/sam3", editable = true}
-nvidia-curobo = { path = "capx/third_party/curobo", editable = true}
+verl = { path = "TouchMem/third_party/verl" }
+contact_graspnet_pytorch = { path = "TouchMem/third_party/contact_graspnet_pytorch", editable = true }
+sam3 = { path = "TouchMem/third_party/sam3", editable = true}
+nvidia-curobo = { path = "TouchMem/third_party/curobo", editable = true}
 
 [tool.uv]
 environments = [
@@ -160,7 +160,7 @@ requires = ["setuptools>=68", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-include = ["capx*"]
+include = ["TouchMem*"]
 exclude = ["tests*", "configs*"]
 
 [tool.uv.extra-build-dependencies]
@@ -173,7 +173,7 @@ nvidia-curobo = ["torch"]
 
 [tool.uv.workspace]
 exclude = [
-    "capx/third_party/b1k",
+    "TouchMem/third_party/b1k",
 ]
 
 [tool.ruff]
@@ -183,7 +183,7 @@ select = ["E", "F", "I", "N", "UP", "B", "C4", "SIM"]
 ignore = ["N803", "UP047", "N806", "F401", "E501"]
 force-exclude = true
 extend-exclude = [
-  "capx/third_party/**",
+  "TouchMem/third_party/**",
   "third_party/**",
   "tests/**",
   "scripts/**",
@@ -191,20 +191,20 @@ extend-exclude = [
 ]
 
 [tool.ruff.lint.per-file-ignores]
-"capx/third_party/**" = ["ALL"]
+"TouchMem/third_party/**" = ["ALL"]
 
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-norecursedirs = ["capx/third_party", "outputs", ".venv", "web-ui"]
+norecursedirs = ["TouchMem/third_party", "outputs", ".venv", "web-ui"]
 
 [tool.setuptools.package-data]
-"capx.envs" = [
+"TouchMem.envs" = [
   "assets/ur5_pick_place/*.xml",
   "assets/ur5_pick_place/ur5e/*.obj",
   "assets/ur5_pick_place/robotiq_2f85/*.stl",
 ]
-"capx.tactile_skills" = [
+"TouchMem.tactile_skills" = [
   "taxonomy.yaml",
   "skills/*/*.md",
 ]

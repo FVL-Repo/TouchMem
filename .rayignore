@@ -2,7 +2,7 @@
 output/
 outputs/
 checkpoints/
-capx/third_party/
+TouchMem/third_party/
 libero_dataset/
 *.pt
 *.tar

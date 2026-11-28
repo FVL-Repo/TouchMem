@@ -1,8 +1,8 @@
 # OpenViTac: lift_bottle (multi-turn + VDM + tactile)
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_lift_bottle.OpenViTacLiftBottleCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_lift_bottle.OpenViTacLiftBottleCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/lift_bottle/low_level_lift_bottle.yaml
     privileged: false
     apis:
@@ -28,7 +28,7 @@ env:
       - The word 'FINISH' if the task appears to be complete
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: lift_bottle
     port: 8120
     host: 127.0.0.1

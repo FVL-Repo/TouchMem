@@ -25,8 +25,8 @@ from types import SimpleNamespace
 import pytest
 import yaml
 
-from capx.envs.tasks.base import CodeExecutionEnvBase
-from capx.tactile_skills import (
+from TouchMem.envs.tasks.base import CodeExecutionEnvBase
+from TouchMem.tactile_skills import (
     FAMILIES,
     SkillError,
     TactileSkillLibrary,
@@ -35,7 +35,7 @@ from capx.tactile_skills import (
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 CONFIG_ROOT = REPO_ROOT / "env_configs" / "openvitac"
-LIBRARY_ROOT = REPO_ROOT / "capx" / "tactile_skills"
+LIBRARY_ROOT = REPO_ROOT / "TouchMem" / "tactile_skills"
 
 LINK = re.compile(r"\[\[([^\]]+)\]\]")
 
@@ -234,7 +234,7 @@ def test_compact_block_is_one_line_per_skill_and_within_budget(library) -> None:
             lines = [ln for ln in block.splitlines() if ln.startswith("- ")]
             assert len(lines) == len(skills)
             # Keep each skill compact (~27 words/skill max) and cap total block size (<800 words)
-            # so prompt injection stays concise. See capx/tactile_skills/MAINTENANCE.md for baselines.
+            # so prompt injection stays concise. See TouchMem/tactile_skills/MAINTENANCE.md for baselines.
             assert len(block.split()) < 27 * len(skills), (task, len(block.split()))
             assert len(block.split()) < 800, (task, len(block.split()))
 
@@ -253,7 +253,7 @@ def test_no_docstring_section_markers_survive() -> None:
     offenders = []
     # Only the code that builds a prompt: this test file and the inventory doc
     # name the marker on purpose, to say that it is gone.
-    for root in ("capx", "env_configs"):
+    for root in ("TouchMem", "env_configs"):
         for path in (REPO_ROOT / root).rglob("*"):
             if path.suffix not in (".py", ".md", ".yaml", ".yml"):
                 continue
@@ -298,8 +298,8 @@ def test_a_shipped_config_resolves_its_task_name() -> None:
     `cfg.low_level.task_name` found nothing, the name resolved to "", and the
     block reached no trial at all while every stub-based test here passed.
     """
-    from capx.envs.configs.instantiate import instantiate as cfg_instantiate
-    from capx.envs.configs.loader import DictLoader
+    from TouchMem.envs.configs.instantiate import instantiate as cfg_instantiate
+    from TouchMem.envs.configs.loader import DictLoader
 
     configs = sorted(CONFIG_ROOT.glob("*/openvitac_*.yaml"))
     assert len(configs) >= 30, len(configs)  # a broken glob must not pass
@@ -464,7 +464,7 @@ def test_the_only_hook_override_is_the_perception_bulb_variant() -> None:
     Nothing else opts out or names skills, so an override appearing here is a
     decision, not a drift.
     """
-    from capx.envs.tasks import tactile as tactile_tasks
+    from TouchMem.envs.tasks import tactile as tactile_tasks
     import importlib
     import pkgutil
 
@@ -507,7 +507,7 @@ def test_the_only_hook_override_is_the_perception_bulb_variant() -> None:
 
 def test_no_task_class_prunes_the_api_doc() -> None:
     """`api_doc_sections` is gone: one API doc goes to every task."""
-    import capx.envs.tasks.tactile as tactile_tasks
+    import TouchMem.envs.tasks.tactile as tactile_tasks
 
     assert not hasattr(CodeExecutionEnvBase, "api_doc_sections")
     for name in dir(tactile_tasks):

@@ -1,18 +1,18 @@
 # OpenViTac: can_empty_select
 # Usage:
 #   bash scripts/launch_openvitac_server.sh can_empty_select 8120 <gpu> 0
-#   uv run capx/envs/launch.py --config-path env_configs/openvitac/can_empty_select/openvitac_can_empty_select.yaml
+#   uv run TouchMem/envs/launch.py --config-path env_configs/openvitac/can_empty_select/openvitac_can_empty_select.yaml
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_can_empty_select.OpenViTacCanEmptySelectCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_can_empty_select.OpenViTacCanEmptySelectCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/can_empty_select/low_level_can_empty_select.yaml
     privileged: false
     apis:
       - OpenViTacTactileApi
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: can_empty_select
     port: 8120
     host: 127.0.0.1

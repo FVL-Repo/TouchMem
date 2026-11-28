@@ -1,12 +1,12 @@
 # OpenViTac: insert_hdmi (non-privileged / perception)
 # Object poses come from SAM3 segmentation + depth back-projection instead of the
 # simulator's ground-truth /object_pose endpoint.
-# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/insert_hdmi/openvitac_insert_hdmi_non_privileged.yaml
+# Usage: uv run TouchMem/envs/launch.py --config-path env_configs/openvitac/insert_hdmi/openvitac_insert_hdmi_non_privileged.yaml
 
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_insert_hdmi.OpenViTacInsertHDMICodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_insert_hdmi.OpenViTacInsertHDMICodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/insert_hdmi/low_level_insert_hdmi.yaml
     privileged: false
     apis:
@@ -73,12 +73,12 @@ env:
       check_success()
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: insert_hdmi
     port: 8120
     host: 127.0.0.1
 
-  - _target_: capx.serving.launch_sam3_server.main
+  - _target_: TouchMem.serving.launch_sam3_server.main
     device: cuda
     port: 8114
     host: 127.0.0.1

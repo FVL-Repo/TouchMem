@@ -24,7 +24,7 @@ import numpy as np
 import pytest
 from PIL import Image
 
-from capx.integrations.tactile.openvitac_perception_api import (
+from TouchMem.integrations.tactile.openvitac_perception_api import (
     OpenViTacPerceptionApi,
 )
 
@@ -55,7 +55,7 @@ def _make_api(obs: dict, seg_results, _get_calls=None):
     """
     fake_seg = mock.Mock(return_value=seg_results)
     with mock.patch(
-        "capx.integrations.tactile.openvitac_perception_api.init_sam3",
+        "TouchMem.integrations.tactile.openvitac_perception_api.init_sam3",
         return_value=fake_seg,
     ):
         api = OpenViTacPerceptionApi(object(), server_url="http://test:8120")

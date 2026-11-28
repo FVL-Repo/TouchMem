@@ -26,22 +26,22 @@ uv run tests/test_environments.py --env_name YOUR_ENV_NAME
 Before merging, run these environments and verify rewards match expectations:
 
 ```bash
-uv run capx/envs/launch.py --config-path env_configs/cube_lifting/franka_robosuite_cube_lifting_privileged.yaml
+uv run TouchMem/envs/launch.py --config-path env_configs/cube_lifting/franka_robosuite_cube_lifting_privileged.yaml
 # Expected avg. reward: ~0.99
 
-uv run capx/envs/launch.py --config-path env_configs/cube_stack/franka_robosuite_cube_stack_privileged.yaml
+uv run TouchMem/envs/launch.py --config-path env_configs/cube_stack/franka_robosuite_cube_stack_privileged.yaml
 # Expected avg. reward: ~0.90
 
-uv run capx/envs/launch.py --config-path env_configs/cube_stack/franka_robosuite_cube_stack.yaml
+uv run TouchMem/envs/launch.py --config-path env_configs/cube_stack/franka_robosuite_cube_stack.yaml
 # Expected avg. reward: ~0.50
 
-uv run capx/envs/launch.py --config-path env_configs/nut_assembly/franka_robosuite_nut_assembly_privileged.yaml
+uv run TouchMem/envs/launch.py --config-path env_configs/nut_assembly/franka_robosuite_nut_assembly_privileged.yaml
 # Expected avg. reward: ~0.15
 
-uv run capx/envs/launch.py --config-path env_configs/spill_wipe/franka_robosuite_spill_wipe_privileged.yaml
+uv run TouchMem/envs/launch.py --config-path env_configs/spill_wipe/franka_robosuite_spill_wipe_privileged.yaml
 # Expected avg. reward: ~0.25
 
-uv run capx/envs/launch.py --config-path env_configs/spill_wipe/franka_robosuite_spill_wipe.yaml
+uv run TouchMem/envs/launch.py --config-path env_configs/spill_wipe/franka_robosuite_spill_wipe.yaml
 # Expected avg. reward: ~0.20
 ```
 
@@ -82,7 +82,7 @@ See [libero-tasks.md](libero-tasks.md) for the full task reference.
 BEHAVIOR tasks require NVIDIA Isaac Sim and OmniGibson. Use the provided install script:
 
 ```bash
-cd capx/third_party/b1k
+cd TouchMem/third_party/b1k
 ./uv_install.sh --dataset --accept-dataset-tos
 cd ../../..
 ```
@@ -103,8 +103,8 @@ The script also fixes the known websockets conflict with Isaac Sim extscache.
 After running `uv_install.sh`, copy the cuRobo CUDA JIT headers (required for first-run kernel compilation). Run with the b1k venv active:
 
 ```bash
-source capx/third_party/b1k/.venv/bin/activate
-cp capx/third_party/curobo/src/curobo/curobolib/cpp/*.h \
+source TouchMem/third_party/b1k/.venv/bin/activate
+cp TouchMem/third_party/curobo/src/curobo/curobolib/cpp/*.h \
    $(python -c "import sysconfig; print(sysconfig.get_path('purelib'))")/curobo/curobolib/cpp/
 ```
 

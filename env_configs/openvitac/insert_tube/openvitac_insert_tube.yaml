@@ -1,17 +1,17 @@
 # OpenViTac: insert_tube
-# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/insert_tube/openvitac_insert_tube.yaml
+# Usage: uv run TouchMem/envs/launch.py --config-path env_configs/openvitac/insert_tube/openvitac_insert_tube.yaml
 
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_insert_tube.OpenViTacInsertTubeCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_insert_tube.OpenViTacInsertTubeCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/insert_tube/low_level_insert_tube.yaml
     privileged: false
     apis:
       - OpenViTacTactileApi
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: insert_tube
     port: 8120
     host: 127.0.0.1

@@ -1,9 +1,9 @@
-# Usage: uv run capx/envs/launch.py --config-path env_configs/r1pro/r1pro_pick_up_trash_multiturn_vdm.yaml
+# Usage: uv run TouchMem/envs/launch.py --config-path env_configs/r1pro/r1pro_pick_up_trash_multiturn_vdm.yaml
 
 env:
-  _target_: capx.envs.tasks.r1pro.r1pro_pickup_trash.R1ProTrashCodeEnv
+  _target_: TouchMem.envs.tasks.r1pro.r1pro_pickup_trash.R1ProTrashCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: r1pro_b1k_low_level  
     privileged: false
     apis:
@@ -37,12 +37,12 @@ env:
       - The word 'FINISH' if the task appears to be complete
       
 api_servers:
-  - _target_: capx.serving.launch_sam3_server.main
+  - _target_: TouchMem.serving.launch_sam3_server.main
     device: cuda
     port: 8116
     host: 127.0.0.1
 
-  - _target_: capx.serving.launch_contact_graspnet_server.main
+  - _target_: TouchMem.serving.launch_contact_graspnet_server.main
     device: cuda
     port: 8117
     host: 127.0.0.1

@@ -25,7 +25,7 @@ Server (Fast Loop, ~0.5 s/step)  ── evaluates tactile events per sim step ->
 
 ## 3. Event Vocabulary
 
-Stop conditions are an OR combination of 7 events defined in [openvitac_api_reference.md](openvitac_api_reference.md) §3.11 with single-source defaults in `capx/serving/tactile_reflex.py` (`DEFAULT_THRESHOLDS`):
+Stop conditions are an OR combination of 7 events defined in [openvitac_api_reference.md](openvitac_api_reference.md) §3.11 with single-source defaults in `TouchMem/serving/tactile_reflex.py` (`DEFAULT_THRESHOLDS`):
 
 - **Grounded thresholds**: `far_plane = 34.0 mm` and `light_grasp = 27.5 mm` come from `robot_cfg.py`; `shear_spike = 2.0 px` and `coherence = 0.7` match `detect_slip`. `mean_disp` uses per-marker L2 mean to match server `marker_displacement_px`.
 - **Severity order** (breaks same-step ties for `terminated_by`): `hard_depth > slip > shear_spike > plateau > asymmetry > contact`.
@@ -46,9 +46,9 @@ Stop conditions are an OR combination of 7 events defined in [openvitac_api_refe
 
 | File | Responsibility |
 |---|---|
-| `capx/serving/tactile_reflex.py` | Pure-Python (no Isaac deps): `DEFAULT_THRESHOLDS`, `SideFeatures`, `extract_side_features`, stateful `TactileEventDetector`, `evaluate` |
-| `capx/serving/launch_openvitac_server.py` | Pydantic models, `_read_tactile_features`, `ReflexContext`, `_install_reflex` / `_uninstall_reflex`, `_sim_move_reflexive`, `/move_reflexive` |
-| `capx/integrations/tactile/openvitac_api.py` | Client `move_reflexive` and `get_tactile_image(side)` |
+| `TouchMem/serving/tactile_reflex.py` | Pure-Python (no Isaac deps): `DEFAULT_THRESHOLDS`, `SideFeatures`, `extract_side_features`, stateful `TactileEventDetector`, `evaluate` |
+| `TouchMem/serving/launch_openvitac_server.py` | Pydantic models, `_read_tactile_features`, `ReflexContext`, `_install_reflex` / `_uninstall_reflex`, `_sim_move_reflexive`, `/move_reflexive` |
+| `TouchMem/integrations/tactile/openvitac_api.py` | Client `move_reflexive` and `get_tactile_image(side)` |
 | `openvitac_skill/robo.py` | Re-exports `move_reflexive` and `get_tactile_image` for the interactive agent |
 | `openvitac_skill/SKILL.md` | Agent guidance ("Two-loop control") |
 | `tests/integrations/test_tactile_reflex.py` | Pure-CPU unit tests covering feature math, event boundaries, severity order, threshold overrides, and hook lifecycle |

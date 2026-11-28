@@ -3,19 +3,19 @@
 # candidates, place the twin (closest tactile + weight feel) on the pad.
 # Object poses come from the simulator's ground-truth /object_pose.
 #
-# Usage: uv run capx/envs/launch.py --config-path env_configs/openvitac/tactile_memory_match/openvitac_tactile_memory_match.yaml
+# Usage: uv run TouchMem/envs/launch.py --config-path env_configs/openvitac/tactile_memory_match/openvitac_tactile_memory_match.yaml
 
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_tactile_memory_match.OpenViTacTactileMemoryMatchCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_tactile_memory_match.OpenViTacTactileMemoryMatchCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/tactile_memory_match/low_level_tactile_memory_match.yaml
     privileged: false
     apis:
       - OpenViTacTactileApi
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: tactile_memory_match
     port: 8120
     host: 127.0.0.1

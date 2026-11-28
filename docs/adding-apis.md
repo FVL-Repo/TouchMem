@@ -5,8 +5,8 @@ APIs define the tools that LLM-generated code can call. Each API is a set of Pyt
 ## Step 1: Implement the API
 
 ```python
-# capx/integrations/my_robot/control.py
-from capx.integrations.base_api import ApiBase
+# TouchMem/integrations/my_robot/control.py
+from TouchMem.integrations.base_api import ApiBase
 
 class MyRobotControlApi(ApiBase):
     def __init__(self, env):
@@ -52,7 +52,7 @@ class MyRobotControlApi(ApiBase):
 
 ## Step 2: Register
 
-In `capx/integrations/__init__.py`:
+In `TouchMem/integrations/__init__.py`:
 
 ```python
 from .my_robot.control import MyRobotControlApi
@@ -72,4 +72,4 @@ apis:
 - Docstrings are critical — they are the *only* documentation the model sees
 - Return numpy arrays with documented shapes and dtypes
 - Use `self._log_step(tool_name, text, images)` for web UI execution logging
-- For shared motion/vision utilities, see `capx/integrations/franka/common.py`
+- For shared motion/vision utilities, see `TouchMem/integrations/franka/common.py`

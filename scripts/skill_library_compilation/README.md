@@ -4,8 +4,8 @@ Analyze evaluation outputs and compile reusable skill libraries from successful 
 
 ## Prerequisites
 
-- OpenRouter proxy running: `uv run --no-sync --active capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110`
-- Evaluation outputs in `outputs/` (from `capx/envs/launch.py`)
+- OpenRouter proxy running: `uv run --no-sync --active TouchMem/serving/openrouter_server.py --key-file .openrouterkey --port 8110`
+- Evaluation outputs in `outputs/` (from `TouchMem/envs/launch.py`)
 
 ## Usage
 

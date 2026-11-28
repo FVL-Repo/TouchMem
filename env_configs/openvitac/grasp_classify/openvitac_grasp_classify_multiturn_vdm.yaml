@@ -1,8 +1,8 @@
 # OpenViTac: grasp_classify (multi-turn + VDM + tactile)
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_grasp_classify.OpenViTacGraspClassifyCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_grasp_classify.OpenViTacGraspClassifyCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/grasp_classify/low_level_grasp_classify.yaml
     privileged: false
     apis:
@@ -28,7 +28,7 @@ env:
       - The word 'FINISH' if the task appears to be complete
 
 api_servers:
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: grasp_classify
     port: 8120
     host: 127.0.0.1

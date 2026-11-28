@@ -15,7 +15,7 @@ From the repo root:
 ```bash
 # Clone the BEHAVIOR-1K submodule (hosted separately)
 
-cd capx/third_party/b1k
+cd TouchMem/third_party/b1k
 ./uv_install.sh --dataset
 cd ../../..
 ```
@@ -25,7 +25,7 @@ This single command installs OmniGibson, Isaac Sim, BDDL, cuRobo, downloads robo
 To auto-accept all licenses (non-interactive):
 
 ```bash
-cd capx/third_party/b1k
+cd TouchMem/third_party/b1k
 ./uv_install.sh --dataset --accept-dataset-tos
 cd ../../..
 ```
@@ -43,8 +43,8 @@ sudo rm -f /usr/share/vulkan/icd.d/nvidia_icd.json
 # 2. Fix missing cuRobo CUDA headers for JIT compilation
 #    The pip-installed cuRobo may be missing header files needed for first-time kernel compilation.
 #    Run this with the b1k venv active:
-source capx/third_party/b1k/.venv/bin/activate
-cp capx/third_party/curobo/src/curobo/curobolib/cpp/*.h \
+source TouchMem/third_party/b1k/.venv/bin/activate
+cp TouchMem/third_party/curobo/src/curobo/curobolib/cpp/*.h \
    $(python -c "import sysconfig; print(sysconfig.get_path('purelib'))")/curobo/curobolib/cpp/
 ```
 
@@ -75,13 +75,13 @@ All 50 benchmark tasks have `env_configs/r1pro/` YAML configs. Tasks 0 and 1 hav
 
 ```bash
 # Run any benchmark task (replace with the activity name)
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/r1pro/b1k_hiding_Easter_eggs.yaml
 
 # Tasks with oracle code (original configs)
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/r1pro/r1pro_pick_up_radio.yaml      # turning_on_radio (oracle)
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/r1pro/r1pro_pick_up_trash.yaml       # picking_up_trash
 ```
 
@@ -179,20 +179,20 @@ All 50 tasks are runnable via `launch.py`. Tasks 0–1 use dedicated configs wit
 All BEHAVIOR evaluations must run with the b1k venv active and environment variables set:
 
 ```bash
-source capx/third_party/b1k/.venv/bin/activate
+source TouchMem/third_party/b1k/.venv/bin/activate
 export OMNI_KIT_ACCEPT_EULA=YES
 export OMNIGIBSON_HEADLESS=1  # only needed on headless servers
 
 # Radio pickup (oracle, single-turn)
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/r1pro/r1pro_pick_up_radio.yaml
 
 # Trash pickup (oracle, single-turn)
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/r1pro/r1pro_pick_up_trash.yaml
 
 # Radio pickup (multi-turn with visual differencing)
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/r1pro/r1pro_pick_up_radio_multiturn_vdm.yaml
 ```
 
@@ -200,33 +200,33 @@ uv run --no-sync --active capx/envs/launch.py \
 
 BEHAVIOR tasks use the following components:
 
-- **Simulator**: `capx.envs.simulators.r1pro_b1k.R1ProBehaviourLowLevel` — wraps OmniGibson with Isaac Sim physics
-- **Task envs**: `capx.envs.tasks.r1pro/` — task-specific code execution environments
-- **Control API**: `capx.integrations.r1pro.control.R1ProControlApi` — perception (SAM3, ContactGraspNet) and control (cuRobo IK, action primitives)
-- **OmniGibson configs**: `capx/third_party/b1k/OmniGibson/omnigibson/configs/r1pro_*.yaml`
+- **Simulator**: `TouchMem.envs.simulators.r1pro_b1k.R1ProBehaviourLowLevel` — wraps OmniGibson with Isaac Sim physics
+- **Task envs**: `TouchMem.envs.tasks.r1pro/` — task-specific code execution environments
+- **Control API**: `TouchMem.integrations.r1pro.control.R1ProControlApi` — perception (SAM3, ContactGraspNet) and control (cuRobo IK, action primitives)
+- **OmniGibson configs**: `TouchMem/third_party/b1k/OmniGibson/omnigibson/configs/r1pro_*.yaml`
 
 ## API servers
 
 BEHAVIOR tasks require perception servers running alongside the simulator. The YAML configs auto-launch them, but you can also start them manually. **All BEHAVIOR commands must run with the b1k venv active:**
 
 ```bash
-source capx/third_party/b1k/.venv/bin/activate
+source TouchMem/third_party/b1k/.venv/bin/activate
 
 # SAM3 segmentation server
-uv run --no-sync --active python -m capx.serving.launch_sam3_server --device cuda --port 8114
+uv run --no-sync --active python -m TouchMem.serving.launch_sam3_server --device cuda --port 8114
 
 # ContactGraspNet grasp planning server
-uv run --no-sync --active python -m capx.serving.launch_contact_graspnet_server --port 8115
+uv run --no-sync --active python -m TouchMem.serving.launch_contact_graspnet_server --port 8115
 ```
 
 ## Troubleshooting
 - If possible, run servers and behavior on different GPUs.
 - **SAM3 "returned no results" on most trials** — If SAM3 perception fails frequently, check that the SAM3 server is NOT filtering low-confidence detections. The server should return ALL detections (the control API applies its own threshold). On multi-GPU systems, consider running SAM3 on a separate GPU from Isaac Sim (e.g., `device: cuda:1` in the YAML config) to avoid memory contention.
-- **`ModuleNotFoundError: No module named 'omnigibson'`** — Run `./uv_install.sh` from `capx/third_party/b1k/`.
+- **`ModuleNotFoundError: No module named 'omnigibson'`** — Run `./uv_install.sh` from `TouchMem/third_party/b1k/`.
 - **`ModuleNotFoundError: No module named 'isaacsim'`** — Isaac Sim wheels not installed. Re-run `./uv_install.sh`.
 - **`OMNI_KIT_ACCEPT_EULA` error** — Set `export OMNI_KIT_ACCEPT_EULA=YES` before running.
 - **Segfault in XR extension on headless servers** — Set `export OMNIGIBSON_HEADLESS=1`. If still crashing, check for duplicate Vulkan ICDs: `ls /etc/vulkan/icd.d/ /usr/share/vulkan/icd.d/` — if `nvidia_icd.json` exists in both, remove the one in `/usr/share/vulkan/icd.d/`.
-- **cuRobo JIT compilation fails with `fatal error: helper_math.h`** — Copy missing headers: `cp capx/third_party/curobo/src/curobo/curobolib/cpp/*.h .venv/lib/python3.10/site-packages/curobo/curobolib/cpp/`
+- **cuRobo JIT compilation fails with `fatal error: helper_math.h`** — Copy missing headers: `cp TouchMem/third_party/curobo/src/curobo/curobolib/cpp/*.h .venv/lib/python3.10/site-packages/curobo/curobolib/cpp/`
 - **Rendering errors on headless servers** — Install `libegl1 libgl1` and ensure GPU is accessible.
 - **Websockets conflict** — The install script auto-fixes this. If you see websockets errors, manually remove `pip_prebundle/websockets` directories under Isaac Sim's `extscache/`.
 - **First run is slow** — cuRobo JIT-compiles CUDA kernels on first import (~5 min). Subsequent runs use cached kernels. Set `TORCH_CUDA_ARCH_LIST` to your GPU's compute capability (e.g., `8.9` for L40/Ada) to speed up compilation.

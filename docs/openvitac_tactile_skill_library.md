@@ -1,8 +1,8 @@
 # Tactile Skill Library: Design & Framework
 
-A structured library of concise tactile decision rules ("what a gel reading means and how to act on it"), routed by task type and injected into LLM prompts (`capx/tactile_skills/`).
+A structured library of concise tactile decision rules ("what a gel reading means and how to act on it"), routed by task type and injected into LLM prompts (`TouchMem/tactile_skills/`).
 
-> Distinct from `capx/skills/` (which extracts Python functions from trajectories): this library stores **prompt-level decision rules**, not executable code.
+> Distinct from `TouchMem/skills/` (which extracts Python functions from trajectories): this library stores **prompt-level decision rules**, not executable code.
 
 ---
 
@@ -29,7 +29,7 @@ Two quick tests determine where a rule belongs:
 
 **Self-check for skill summaries**: *"If I delete this summary, what mistake will the LLM make?"* If there is no concrete answer, the summary is merely restating a definition.
 
-**Falsified heuristics stay out of the library**: Every skill is routed into prompts; negative findings ("X didn't work") have no prompt target and belong only in `capx/tactile_skills/HISTORY.md`.
+**Falsified heuristics stay out of the library**: Every skill is routed into prompts; negative findings ("X didn't work") have no prompt target and belong only in `TouchMem/tactile_skills/HISTORY.md`.
 
 ---
 
@@ -37,7 +37,7 @@ Two quick tests determine where a rule belongs:
 
 ### 3.1 Skill File Format
 
-One skill per Markdown file at `capx/tactile_skills/skills/<family>/<name>.md` (`name` must match the filename). Three families:
+One skill per Markdown file at `TouchMem/tactile_skills/skills/<family>/<name>.md` (`name` must match the filename). Three families:
 - **`sense`**: Extract a physical property or state from tactile readings.
 - **`act`**: Trigger, terminate, or correct motions using tactile feedback.
 - **`place`**: Set down an object and verify stable support.
@@ -76,9 +76,9 @@ All 18 tasks map to 6 task types by the role tactile sensing plays:
 | `force` | Target load held at a threshold | `tension_strap`, `arm_shadow_piano` |
 
 - Routing delivers **all skills matching a task's type** (filtering by `tasks` / `not_tasks` only for object-specific numbers, e.g., cube vs. can hardness thresholds).
-- **Single class-level override**: `OpenViTacBulbTighteningPerceptionCodeEnv` (`capx/envs/tasks/tactile/openvitac_bulb_tightening.py`) overrides `tactile_skills` to omit `bulb-grasp-pose` (which relies on ground-truth grasp sampling). This invariant is locked by `test_the_only_hook_override_is_the_perception_bulb_variant`.
+- **Single class-level override**: `OpenViTacBulbTighteningPerceptionCodeEnv` (`TouchMem/envs/tasks/tactile/openvitac_bulb_tightening.py`) overrides `tactile_skills` to omit `bulb-grasp-pose` (which relies on ground-truth grasp sampling). This invariant is locked by `test_the_only_hook_override_is_the_perception_bulb_variant`.
 
-### 3.4 Module Layout (`capx/tactile_skills/`)
+### 3.4 Module Layout (`TouchMem/tactile_skills/`)
 
 | File | Responsibility |
 |---|---|
@@ -109,4 +109,4 @@ All 18 tasks map to 6 task types by the role tactile sensing plays:
   ```bash
   ./.venv/bin/pytest tests/integrations/test_tactile_skills.py -q
   ```
-- Full historical audit and iteration log: `capx/tactile_skills/HISTORY.md` and `capx/tactile_skills/MAINTENANCE.md`.
+- Full historical audit and iteration log: `TouchMem/tactile_skills/HISTORY.md` and `TouchMem/tactile_skills/MAINTENANCE.md`.

@@ -2,11 +2,11 @@
 
 ## Step 1: Create a simulator wrapper
 
-Subclass `BaseEnv` in `capx/envs/simulators/`. Implement the five required methods:
+Subclass `BaseEnv` in `TouchMem/envs/simulators/`. Implement the five required methods:
 
 ```python
-# capx/envs/simulators/my_sim.py
-from capx.envs.base import BaseEnv
+# TouchMem/envs/simulators/my_sim.py
+from TouchMem.envs.base import BaseEnv
 
 class MySimEnv(BaseEnv):
     def __init__(self, max_steps=1000, privileged=False, enable_render=False):
@@ -40,10 +40,10 @@ class MySimEnv(BaseEnv):
         ...
 ```
 
-Register in `capx/envs/simulators/__init__.py`:
+Register in `TouchMem/envs/simulators/__init__.py`:
 
 ```python
-from capx.envs.base import register_env
+from TouchMem.envs.base import register_env
 from .my_sim import MySimEnv
 register_env("my_sim_env", MySimEnv)
 ```
@@ -55,8 +55,8 @@ register_env("my_sim_env", MySimEnv)
 Each task is a thin wrapper that defines a prompt and oracle code:
 
 ```python
-# capx/envs/tasks/my_robot/my_task.py
-from capx.envs.tasks.base import CodeExecutionEnvBase
+# TouchMem/envs/tasks/my_robot/my_task.py
+from TouchMem.envs.tasks.base import CodeExecutionEnvBase
 
 class MyTaskCodeEnv(CodeExecutionEnvBase):
     """Short description of the task."""
@@ -81,10 +81,10 @@ class MyTaskCodeEnv(CodeExecutionEnvBase):
     """
 ```
 
-Register in `capx/envs/tasks/__init__.py`:
+Register in `TouchMem/envs/tasks/__init__.py`:
 
 ```python
-from capx.envs.tasks.base import CodeExecEnvConfig, register_exec_env, register_config
+from TouchMem.envs.tasks.base import CodeExecEnvConfig, register_exec_env, register_config
 from .my_robot.my_task import MyTaskCodeEnv
 
 register_exec_env("my_task_code_env", MyTaskCodeEnv)
@@ -101,9 +101,9 @@ The reason the config and environment registration is defined in the init file i
 ```yaml
 # env_configs/my_task/my_task.yaml
 env:
-  _target_: capx.envs.tasks.my_robot.my_task.MyTaskCodeEnv
+  _target_: TouchMem.envs.tasks.my_robot.my_task.MyTaskCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: my_sim_env
     privileged: false
     apis:
@@ -119,12 +119,12 @@ num_workers: 12
 
 ```bash
 # Run oracle code to verify the environment works
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/my_task/my_task.yaml \
     --use-oracle-code True --total-trials 5
 
 # Run with an LLM
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path env_configs/my_task/my_task.yaml --total-trials 20
 ```
 
@@ -134,15 +134,15 @@ uv run --no-sync --active capx/envs/launch.py \
 2. Create a new config under `env_configs/r1pro` and have `controller_cfg: ${TASK_NAME}.yaml` for low_level.
 3. Run:
 ```bash
-uv run --no-sync --active capx/envs/launch.py --config-path env_configs/r1pro/${TASK_NAME}.yaml
+uv run --no-sync --active TouchMem/envs/launch.py --config-path env_configs/r1pro/${TASK_NAME}.yaml
 ```
 
 ## Listing available environments
 
 ```python
-from capx.envs.tasks import list_exec_envs, list_configs
-from capx.envs import list_envs
-from capx.integrations import list_apis
+from TouchMem.envs.tasks import list_exec_envs, list_configs
+from TouchMem.envs import list_envs
+from TouchMem.integrations import list_apis
 
 print("Available environments: ", list_envs())
 print("Available execution environments: ", list_exec_envs())

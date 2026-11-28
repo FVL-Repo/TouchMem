@@ -29,7 +29,7 @@ _pids_on_port() {
     local port="$1" kind="$2" pid arg has_script has_port suffix
     case "$kind" in
         sh) suffix="/scripts/launch_openvitac_server.sh" ;;
-        py) suffix="/capx/serving/launch_openvitac_server.py" ;;
+        py) suffix="/TouchMem/serving/launch_openvitac_server.py" ;;
         *) return 1 ;;
     esac
     for pid in $(pgrep -f "launch_openvitac_server\.${kind}" || true); do
@@ -76,16 +76,16 @@ stop_openvitac_server() {
 start_openvitac_server() {
     # start_openvitac_server <task> <port> <seed> <log>
     local task="$1" port="$2" seed="$3" log="$4"
-    local gpu="${CAPX_GPU:-0}"
-    local budget="${CAPX_SERVER_START_TIMEOUT:-900}"
+    local gpu="${TOUCHMEM_GPU:-0}"
+    local budget="${TOUCHMEM_SERVER_START_TIMEOUT:-900}"
     local started=$SECONDS launcher_pid server_task server_seed
     local grace_args=()
-    if [ -n "${CAPX_WATCHDOG_GRACE:-}" ]; then
+    if [ -n "${TOUCHMEM_WATCHDOG_GRACE:-}" ]; then
         # The default 120 s grace kills a server whose /health is silent
         # during a long GIL-holding reset under load (seen on bulb seed 6 on
         # 2026-11-09); 540 s still sits below the server's own 600 s reset
         # budget.
-        grace_args=(--watchdog-grace "$CAPX_WATCHDOG_GRACE")
+        grace_args=(--watchdog-grace "$TOUCHMEM_WATCHDOG_GRACE")
     fi
 
     echo "  [server] starting ${task} on ${port} with seed ${seed} (log: ${log})"

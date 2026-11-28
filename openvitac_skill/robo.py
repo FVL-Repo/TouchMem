@@ -2,7 +2,7 @@
 
 This module is the ONLY entry point an interactive coding agent (codex /
 cursor / claude code) may import.  It is a thin wrapper that reuses the
-existing caP-X OpenViTac API classes unchanged:
+existing TouchMem OpenViTac API classes unchanged:
 
   - ``OpenViTacPerceptionApi`` — motion / tactile / perception primitives,
     each function's docstring is the API contract for the agent.
@@ -20,7 +20,7 @@ are unchanged (still server-backed).
 Nothing here talks to the simulator directly: every call is forwarded to
 the already-running OpenViTac server (see ``scripts/launch_openvitac_server.sh``).
 
-Usage (from the cap-x repo root, in the cap-x virtualenv)::
+Usage (from the TouchMem repo root, in the TouchMem virtualenv)::
 
     cd openvitac_skill
     ./.venv/bin/python -c "from robo import goto_pose, get_observation"
@@ -51,18 +51,18 @@ SERVER_URL = os.environ.get(
 ).rstrip("/")
 
 try:
-    from capx.envs.tasks.tactile.low_level import OpenViTacStubEnv
-    from capx.integrations.tactile.openvitac_perception_api import (
+    from TouchMem.envs.tasks.tactile.low_level import OpenViTacStubEnv
+    from TouchMem.integrations.tactile.openvitac_perception_api import (
         OpenViTacPerceptionApi,
     )
 except ImportError:
     raise ImportError(
-        "robo requires the caP-X package. Run the agent from inside the cap-x "
+        "robo requires the TouchMem package. Run the agent from inside the TouchMem "
         "repo with its virtualenv, e.g.  ./.venv/bin/python -c 'import robo'  "
-        "(or set PYTHONPATH to the cap-x repo root)."
+        "(or set PYTHONPATH to the TouchMem repo root)."
     )
 
-# Reuse the existing caP-X API unchanged.  OpenViTacStubEnv is a pure-HTTP stub,
+# Reuse the existing TouchMem API unchanged.  OpenViTacStubEnv is a pure-HTTP stub,
 # so constructing it here does NOT initialize Isaac Sim.  OpenViTacPerceptionApi
 # is the NON-PRIVILEGED variant: get_object_pose comes from SAM3 segmentation
 # + depth back-projection, never ground truth (permanent, no toggle).  It is
@@ -148,7 +148,7 @@ def episode_video() -> dict:
 
 
 def api_doc() -> str:
-    """Return the full API docstring (what the caP-X prompt would show)."""
+    """Return the full API docstring (what the TouchMem prompt would show)."""
     return _api.combined_doc()
 
 

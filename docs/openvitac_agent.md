@@ -1,6 +1,6 @@
 # OpenViTac Interactive Agent Integration
 
-Guide for driving the OpenViTac simulation directly from an interactive coding agent (Codex, Claude Code, Cursor) using caP-X's tactile API, bypassing the caP-X evaluation harness.
+Guide for driving the OpenViTac simulation directly from an interactive coding agent (Codex, Claude Code, Cursor) using TouchMem's tactile API, bypassing the TouchMem evaluation harness.
 
 ## Architecture
 
@@ -27,7 +27,7 @@ OpenViTac Server            SAM3 Server
 1. **Start both servers** (both run under auto-restart supervisors):
 
    ```bash
-   # Terminal 1: SAM3 server (runs in cap-x .venv, default GPU 1, port 8114)
+   # Terminal 1: SAM3 server (runs in TouchMem .venv, default GPU 1, port 8114)
    bash scripts/launch_sam3_server.sh 1 8114
 
    # Terminal 2: OpenViTac server (runs in OpenViTac conda env, default GPU 0, port 8120, seed 1)
@@ -74,7 +74,7 @@ Update `task`, `task_description`, and `sam3_prompts` together in `openvitac_ski
 
 ## Information Boundary
 
-`SKILL.md` restricts the agent to `openvitac_skill/` and API outputs—reading `capx/`, `env_configs/`, or `task_config/` is forbidden so ground-truth labels (e.g., texture/weight) cannot leak. For strict enforcement, run the agent in a container mounting only `openvitac_skill/`.
+`SKILL.md` restricts the agent to `openvitac_skill/` and API outputs—reading `TouchMem/`, `env_configs/`, or `task_config/` is forbidden so ground-truth labels (e.g., texture/weight) cannot leak. For strict enforcement, run the agent in a container mounting only `openvitac_skill/`.
 
 ## Episode Video Replay
 

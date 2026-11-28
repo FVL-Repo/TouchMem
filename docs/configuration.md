@@ -5,7 +5,7 @@
 Override any YAML config field from the command line:
 
 ```bash
-uv run --no-sync --active capx/envs/launch.py \
+uv run --no-sync --active TouchMem/envs/launch.py \
     --config-path <config.yaml> \
     --model google/gemini-3.1-pro-preview \
     --server-url http://127.0.0.1:8110/chat/completions \
@@ -31,9 +31,9 @@ uv run --no-sync --active capx/envs/launch.py \
 ```yaml
 # env_configs/my_task/my_task.yaml
 env:
-  _target_: capx.envs.tasks.my_robot.my_task.MyTaskCodeEnv
+  _target_: TouchMem.envs.tasks.my_robot.my_task.MyTaskCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: my_sim_env
     privileged: false
     apis:
@@ -45,7 +45,7 @@ trials: 100
 num_workers: 12
 ```
 
-The `_target_` keys enable Hydra-style lazy instantiation via `capx.envs.configs.instantiate()`.
+The `_target_` keys enable Hydra-style lazy instantiation via `TouchMem.envs.configs.instantiate()`.
 
 ### Perception servers (api_servers)
 
@@ -53,16 +53,16 @@ YAML configs can include an `api_servers` section that **auto-launches** percept
 
 ```yaml
 api_servers:
-  - _target_: capx.serving.launch_sam3_server.main
+  - _target_: TouchMem.serving.launch_sam3_server.main
     device: cuda
     port: 8114
     host: 127.0.0.1
 
-  - _target_: capx.serving.launch_contact_graspnet_server.main
+  - _target_: TouchMem.serving.launch_contact_graspnet_server.main
     port: 8115
     host: 127.0.0.1
 
-  - _target_: capx.serving.launch_pyroki_server.main
+  - _target_: TouchMem.serving.launch_pyroki_server.main
     port: 8116
     host: 127.0.0.1
     robot: panda_description
@@ -77,7 +77,7 @@ The launcher automatically:
 If you prefer to manage servers separately (e.g. for sharing across multiple eval runs), use `launch_servers.py`:
 
 ```bash
-uv run --no-sync --active capx/serving/launch_servers.py --profile default
+uv run --no-sync --active TouchMem/serving/launch_servers.py --profile default
 ```
 
 | Profile | Servers | GPU Required |
@@ -88,7 +88,7 @@ uv run --no-sync --active capx/serving/launch_servers.py --profile default
 
 ## Adding new LLM providers
 
-CaP-X queries language models through a local proxy server that exposes an OpenAI-compatible `/chat/completions` endpoint.
+TouchMem queries language models through a local proxy server that exposes an OpenAI-compatible `/chat/completions` endpoint.
 
 ### OpenRouter (recommended for getting started)
 
@@ -99,7 +99,7 @@ CaP-X queries language models through a local proxy server that exposes an OpenA
    ```
 3. Start the proxy (supports automatic key rotation across multiple keys):
    ```bash
-   uv run --no-sync --active capx/serving/openrouter_server.py --key-file .openrouterkey --port 8110
+   uv run --no-sync --active TouchMem/serving/openrouter_server.py --key-file .openrouterkey --port 8110
    ```
 
 OpenRouter provides access to Gemini, GPT, Claude, DeepSeek, Qwen, and other models through a single API key.
@@ -107,11 +107,11 @@ OpenRouter provides access to Gemini, GPT, Claude, DeepSeek, Qwen, and other mod
 ### Option B: vLLM (local models)
 
 ```bash
-uv run python -m capx.serving.vllm_server --model Qwen/Qwen2.5-Coder-7B-Instruct --port 8080 --tensor-parallel-size 4
+uv run python -m TouchMem.serving.vllm_server --model Qwen/Qwen2.5-Coder-7B-Instruct --port 8080 --tensor-parallel-size 4
 ```
 
 ### Option C: Custom providers
 
-Providers live under `capx/serving/providers/` and implement a simple `generate_code` method. Extend to Gemini/Claude/Bedrock by adding new provider classes.
+Providers live under `TouchMem/serving/providers/` and implement a simple `generate_code` method. Extend to Gemini/Claude/Bedrock by adding new provider classes.
 
 > **Note:** `.openrouterkey` is git-ignored. Never commit API keys to the repository.

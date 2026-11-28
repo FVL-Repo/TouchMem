@@ -1,13 +1,13 @@
-# Usage: uv run capx/envs/launch.py --config-path env_configs/human_oracle_code/libero/franka_libero_object_swap_7_privileged_oracle.yaml
+# Usage: uv run TouchMem/envs/launch.py --config-path env_configs/human_oracle_code/libero/franka_libero_object_swap_7_privileged_oracle.yaml
 
 env:
-  _target_: capx.envs.tasks.franka.franka_libero_env.FrankaLiberoCodeEnv
+  _target_: TouchMem.envs.tasks.franka.franka_libero_env.FrankaLiberoCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     apis:
       - FrankaLiberoPrivilegedApi
     low_level:
-      _target_: capx.envs.simulators.libero.FrankaLiberoEnv
+      _target_: TouchMem.envs.simulators.libero.FrankaLiberoEnv
       suite_name: libero_object_swap
       task_id: 7
     privileged: true
@@ -29,7 +29,7 @@ env:
       
     
 api_servers:
-  - _target_: capx.serving.launch_pyroki_server.main
+  - _target_: TouchMem.serving.launch_pyroki_server.main
     port: 8816
     host: 127.0.0.1
     robot: panda_description

@@ -97,11 +97,11 @@ export function ChatPanel({
             {/* Large logo with subtle glow */}
             <div className="relative mb-8">
               <div className="absolute inset-0 blur-2xl bg-accent/5 rounded-full scale-150" />
-              <img src="/capx_logo.svg" alt="CaP-X" className="w-16 h-16 relative" />
+              <img src="/touchmem_logo.svg" alt="TouchMem" className="w-16 h-16 relative" />
             </div>
 
             {/* Title — large, tracked, uppercase */}
-            <h2 className="text-display font-bold font-display text-text-primary tracking-widest uppercase mb-2">CaP-X</h2>
+            <h2 className="text-display font-bold font-display text-text-primary tracking-widest uppercase mb-2">TouchMem</h2>
             <div className="gold-rule w-16 mx-auto mb-4" />
             <p className="text-sm font-display text-text-tertiary tracking-wide mb-12">Code-as-Policy Agent Framework</p>
 

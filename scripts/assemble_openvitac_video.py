@@ -9,7 +9,7 @@ server finalizes (``episode_video()`` / next reset / normal shutdown), and
 the scratch frames are then deleted.  If the server was killed before
 finalizing, this script turns the leftover scratch frames into
 ``episode.mp4`` (+ ``index.json``) under the recording root
-(``recording_root()``, default ``<cap-x>/outputs/agent``), then removes
+(``recording_root()``, default ``<TouchMem>/outputs/agent``), then removes
 the scratch frames — mirroring a normal finalize.
 
 Usage::
@@ -31,11 +31,11 @@ import sys
 from pathlib import Path
 
 # Allow running this script standalone (scripts/ is on sys.path, but the
-# module lives in capx/serving/).
+# module lives in TouchMem/serving/).
 try:
-    from capx.serving.openvitac_video import assemble_mp4, frames_root, recording_root
+    from TouchMem.serving.openvitac_video import assemble_mp4, frames_root, recording_root
 except ImportError:
-    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "capx" / "serving"))
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "TouchMem" / "serving"))
     from openvitac_video import assemble_mp4, frames_root, recording_root
 
 

@@ -1,6 +1,6 @@
 from PIL import Image
 
-from capx.integrations.vision.molmo import init_molmo
+from TouchMem.integrations.vision.molmo import init_molmo
 
 if __name__ == "__main__":
     image_path = "scripts/images/table.jpg"

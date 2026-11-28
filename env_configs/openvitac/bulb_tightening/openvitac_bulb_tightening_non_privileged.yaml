@@ -2,7 +2,7 @@
 # Usage:
 #   bash scripts/launch_sam3_server.sh 1 8114
 #   bash scripts/launch_openvitac_server.sh bulb_tightening 8120 0 <seed>
-#   uv run --offline capx/envs/launch.py --config-path env_configs/openvitac/bulb_tightening/openvitac_bulb_tightening_non_privileged.yaml
+#   uv run --offline TouchMem/envs/launch.py --config-path env_configs/openvitac/bulb_tightening/openvitac_bulb_tightening_non_privileged.yaml
 #
 # Notes:
 # - One server process serves one seed (seed == trial id).
@@ -10,9 +10,9 @@
 exec_alarm_seconds: 10500
 
 env:
-  _target_: capx.envs.tasks.tactile.openvitac_bulb_tightening.OpenViTacBulbTighteningPerceptionCodeEnv
+  _target_: TouchMem.envs.tasks.tactile.openvitac_bulb_tightening.OpenViTacBulbTighteningPerceptionCodeEnv
   cfg:
-    _target_: capx.envs.tasks.base.CodeExecEnvConfig
+    _target_: TouchMem.envs.tasks.base.CodeExecEnvConfig
     low_level: env_configs/openvitac/bulb_tightening/low_level_bulb_tightening.yaml
     privileged: false
     apis:
@@ -73,12 +73,12 @@ env:
       Write ONLY executable Python code (no code fences). Import numpy if needed.
 
 api_servers:
-  - _target_: capx.serving.launch_sam3_server.main
+  - _target_: TouchMem.serving.launch_sam3_server.main
     device: cuda
     port: 8114
     host: 127.0.0.1
 
-  - _target_: capx.serving.launch_openvitac_server.main
+  - _target_: TouchMem.serving.launch_openvitac_server.main
     task: bulb_tightening
     port: 8120
     host: 127.0.0.1

@@ -8,7 +8,7 @@ from typing import Any, Dict
 
 import tyro
 
-from capx.utils.eval_utils import ExperimentParser, analyze_failures, analyze_highlights, TrialData
+from TouchMem.utils.eval_utils import ExperimentParser, analyze_failures, analyze_highlights, TrialData
 
 # Regex to detect trial directories
 TRIAL_DIR_PATTERN = re.compile(
