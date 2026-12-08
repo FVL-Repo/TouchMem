@@ -1,13 +1,29 @@
 <h1 align="center">TouchMem</h1>
+<h3 align="center">Improving Embodied Coding Agents with Tactile Memory</h3>
 
 <p align="center">
-  <strong>TouchMem: Improving Embodied Coding Agents with Tactile Memory</strong><br/>
-  A Code-as-Policies framework that enables VLM-based robotic coding agents to
-  <em>acquire</em>, <em>remember</em>, and <em>reuse</em> tactile manipulation skills.
+  <strong>A Code-as-Policies framework that enables VLM-based robotic coding agents to
+  <em>acquire</em>, <em>remember</em>, and <em>reuse</em> tactile manipulation skills.</strong>
 </p>
 
 <p align="center">
-  <img src="docs/media/touchmem_architecture.png" alt="TouchMem Architecture" width="100%"/>
+  <a href="https://flyingc2004.github.io/TouchMem/"><img src="https://img.shields.io/badge/Project-Website-2458b3?style=for-the-badge" alt="Project website"></a>
+  <a href="https://arxiv.org/abs/2612.01109"><img src="https://img.shields.io/badge/arXiv-2612.01109-2458b3?style=for-the-badge&logo=arxiv" alt="arXiv paper"></a>
+  <a href="https://github.com/FVL-Repo/TouchMem"><img src="https://img.shields.io/badge/GitHub-Code-202a3b?style=for-the-badge&logo=github" alt="GitHub code"></a>
+  <a href="#quick-start"><img src="https://img.shields.io/badge/Get-Started-2458b3?style=for-the-badge" alt="Get started"></a>
+</p>
+
+<p align="center">
+  <a href="#overview">Overview</a> &nbsp;|&nbsp;
+  <a href="#repository-map">Repository Map</a> &nbsp;|&nbsp;
+  <a href="#installation">Installation</a> &nbsp;|&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;|&nbsp;
+  <a href="#documentation">Documentation</a> &nbsp;|&nbsp;
+  <a href="#citation">Citation</a>
+</p>
+
+<p align="center">
+  <a href="docs/media/touchmem_architecture.png"><img src="docs/media/touchmem_architecture.png" alt="TouchMem Architecture" width="100%"/></a>
 </p>
 
 ---
@@ -83,8 +99,6 @@ conda activate OpenViTac
 
 The installer creates the `OpenViTac` conda environment with Isaac Sim, Isaac Lab, cuRobo, TacEx, and libuipc (do not replace the bundled TacEx/UIPC with the public release).
 
-> Upstream TouchMem simulator extras (`robosuite`, `libero`, `b1k`, `verl`, `contactgraspnet`, `curobo`) remain supported; see [docs/libero-tasks.md](docs/libero-tasks.md), [docs/behavior-tasks.md](docs/behavior-tasks.md), and [docs/rl-training.md](docs/rl-training.md).
-
 ---
 
 ## Quick Start
@@ -141,17 +155,26 @@ To let an interactive coding agent (Claude Code, Codex, Cursor) control the robo
 | [Tactile Skill Library](docs/openvitac_tactile_skill_library.md) | Design principles, `Sense`/`Act`/`Place` skill format, and task-level routing |
 | [Tactile Reflex Architecture](docs/openvitac_tactile_reflex_architecture.md) | Two-loop hierarchical control (fast server reflex + slow LLM decision loop) |
 | [Interactive Agent Guide](docs/openvitac_agent.md) | Driving OpenViTac from Claude Code / Codex / Cursor via `openvitac_skill/` |
-| [Configuration](docs/configuration.md) | YAML format, CLI flags, and LLM provider setup |
-| [Adding Environments](docs/adding-environments.md) | Creating simulators, task environments, and YAML configs |
-| [Adding APIs](docs/adding-apis.md) | Implementing and registering new robot control APIs |
-| [Development](docs/development.md) | Testing, linting, checkpoints, and troubleshooting |
-| [Real-World Franka Bringup](docs/real-franka.md) | Real-robot setup with `robots_realtime` |
-| [RL Training](docs/rl-training.md) | CaP-RL with GRPO/VeRL |
 
 ---
 
 ## Citation
 
-## License
+If TouchMem is useful for your research, please consider citing our work:
 
-This project is released under the [MIT License](LICENSE).
+```bibtex
+@misc{li2026touchmem,
+  title         = {{TouchMem}: Improving Embodied Coding Agents with Tactile Memory},
+  author        = {Jizhong Li and Mufan Shi and Nan Min and DaLi Zhou and
+                   Shunlin Lu and Ziyi Ye and Zuxuan Wu and Yu-Gang Jiang},
+  year          = {2026},
+  eprint        = {2612.01109},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.RO},
+  url           = {https://arxiv.org/abs/2612.01109}
+}
+```
+
+---
+
+Questions, reproducibility issues, or new task ideas? [Open an issue](https://github.com/FVL-Repo/TouchMem/issues).
